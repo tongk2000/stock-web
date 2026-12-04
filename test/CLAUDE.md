@@ -24,6 +24,7 @@
 | 종목 요약·호가·컨센서스 계산을 고친다 | `lib/stock-summary.test.ts`의 `parseStockSummary`, `parsePeer`, `parseKrwText`, `parseOrderBook`, `rangePosition`, `upsidePercent`, `recommLabel`, `formatKrwUnits` | 소스 `src/lib/stock-summary.ts` |
 | 종목 재무·리서치 정규화를 고친다 | `lib/stock-finance.test.ts`의 `parseFinance`, `parseResearch`, `researchUrl` | 소스 `src/lib/stock-finance.ts` |
 | 토론 아바타·종목별 글 수를 고친다 | `lib/discussion.test.ts`의 `avatarInitial`, `hashIndex`, `countPostsByStock` | 소스 `src/lib/discussion.ts` |
+| 쪽 번호 줄·게시판 주소 쿼리를 고친다 | `lib/pagination.test.ts`의 `paginationItems`, `parsePage`, `lib/discussion.test.ts`의 `boardHref`, `parseBoardParams` | 소스 `src/lib/pagination.ts`, `src/lib/discussion.ts` |
 | 종목코드 검증을 고친다 | `lib/naver.test.ts`의 `isStockCode` | 소스 `src/lib/naver.ts` |
 | Supabase 조인 결과 정규화를 고친다 | `lib/supabase/normalize.test.ts`의 `firstOrNull` | 소스 `src/lib/supabase/normalize.ts` |
 | 스토리지 키 리터럴을 건드린다 | `lib/constants.test.ts`의 `STORAGE_KEYS` | 바꾸면 기존 사용자의 저장소 값이 사라진다. 저장소 규칙 참고 |
@@ -48,13 +49,14 @@
 | 파일 | 내용 |
 | --- | --- |
 | `constants.test.ts` | `STORAGE_KEYS` 리터럴(`RECENT_STOCKS` 포함)이 바뀌지 않았는지 고정 |
-| `discussion.test.ts` | 아바타 글자(공백·기호·이모지), 해시로 색 칸 고르기, 종목별 글 수 세기(동률은 최근 글 먼저) |
+| `discussion.test.ts` | 아바타 글자(공백·기호·이모지), 해시로 색 칸 고르기, 종목별 글 수 세기(동률은 최근 글 먼저), 게시판 주소 쿼리 읽기·만들기 |
 | `format.test.ts` | 상대 시각, 원화 축약, 퍼센트, 천단위, 부호 숫자 표기와 등락 색 클래스 |
 | `indicators.test.ts` | 이동평균·볼린저밴드·RSI·OBV, 일봉의 주봉·월봉 집계(주·월·연 경계) |
 | `market-index.test.ts` | 지수 시세·요약(수급, 등락 종목 수)·분봉·일봉 응답 정규화, 점 줄이기(`downsample`), 지수 코드 검사 |
 | `market-indicators.test.ts` | 시장지표 묶음 정의, 조회 경로(`indicatorRequest`), 응답 정규화, 묶기, 요약 고르기, 기준 시각 표기 |
 | `naver-stocks.test.ts` | 실시간 종목 한 줄·업종·테마·주요 뉴스 정규화, 랭킹 표 행 변환(`liveToRankingRows`) |
 | `naver.test.ts` | 종목코드 6자리 검증(`isStockCode`) |
+| `pagination.test.ts` | 전체 쪽 수, 주소의 쪽 번호 다듬기, 쪽 번호 줄의 칸(처음·가운데·끝, 건너뜀) |
 | `parsers.test.ts` | Naver 응답 문자열의 정수·실수·소수·원화 단위 파싱 |
 | `recent-stocks.test.ts` | 최근 본 종목 추가(앞으로 이동·상한), localStorage 문자열 파싱, 자동완성 순서 |
 | `short-credit.test.ts` | 공매도·신용잔고 행 정규화(문자열 numeric), 일·주·월봉 점 맞추기(빈 날, null, 거래량 0), 주봉 묶음 키 |

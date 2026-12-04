@@ -120,7 +120,7 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `page.tsx` | 토론 게시판(서버). 최근 글에서 종목별 글 수를 세어(`fetchHotStocks`) `?q=`와 함께 `DiscussionBoard`에 넘긴다 |
+| `page.tsx` | 토론 게시판(서버). 주소 쿼리(검색어·정렬·범위·쪽 번호)를 읽고 최근 글에서 종목별 글 수를 세어(`fetchHotStocks`) `DiscussionBoard`에 넘긴다 |
 
 ### `discussions/[id]/`
 
@@ -216,7 +216,7 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `page.tsx` | 테마 랭킹(네이버 테마 265개쯤). `?tab=` gainers·losers, 탭마다 상위 `LIMIT`(100)개, `revalidate` 60 |
+| `page.tsx` | 테마 랭킹(네이버 테마 265개쯤). `?tab=` gainers·losers, 한 쪽에 `PAGE_ROWS`(50)개씩 `?page=`로 나눈다, `revalidate` 60 |
 
 ### `themes/[no]/`
 

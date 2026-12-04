@@ -9,7 +9,7 @@
 | 구분 | 파일 | 서버 전용? |
 | --- | --- | --- |
 | 라이브러리 어댑터 | `supabase/client.ts`, `supabase/server.ts`, `supabase/normalize.ts`, `query-client.ts`(TanStack Query), `utils.ts`(`cn`) | `supabase/server.ts`만(`next/headers`) |
-| 순수 유틸 | `format.ts`, `indicators.ts`, `short-credit.ts`, `parsers.ts`, `time.ts`, `discussion.ts`, `market-index.ts`의 `parse*`·`downsample` | 아니다 |
+| 순수 유틸 | `format.ts`, `indicators.ts`, `short-credit.ts`, `parsers.ts`, `time.ts`, `discussion.ts`, `pagination.ts`, `market-index.ts`의 `parse*`·`downsample` | 아니다 |
 | 상수 | `constants.ts` | 아니다 |
 | 서버 전용 조회 | `rankings.ts`(`supabase/server`), `market.ts`(`next/cache`) | 그렇다. 클라이언트 컴포넌트에서 import하지 않는다 |
 | 순수 유틸(최근 본 종목) | `recent-stocks.ts` | 아니다. 저장은 `hooks/useRecentStocks.ts` |
@@ -21,7 +21,7 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 
 | 하려는 일 | 볼 곳 | 관련 |
 | --- | --- | --- |
-| 토론 피드 페이지 크기 | `constants.ts` `PAGE_SIZE` | `DEFAULT`는 토론 피드, `ROOM`은 종목방 |
+| 토론 피드 페이지 크기 | `constants.ts` `PAGE_SIZE` | `DEFAULT`는 토론 게시판, `ROOM`은 종목방. 둘 다 한 쪽 크기(20) |
 | SEO 색인 기준(좋아요·댓글 수) | `constants.ts` `ENGAGEMENT_THRESHOLD` | `app/sitemap.ts`, `app/discussions/[id]/page.tsx`가 쓴다. `robots.ts`는 안 쓴다 |
 | 스토리지 키 | `constants.ts` `STORAGE_KEYS` | THEME·FAVORITES·INDICATORS·POST_AUTH_NEXT·RECENT_STOCKS. '지킬 것' |
 | 차트 이평선 기본 기간 | `constants.ts` `MA_PERIODS` | `components/stock/StockChartSection.tsx`만 쓴다 |
@@ -53,10 +53,12 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 | 네이버 시세·뉴스·공시·수급·지수 호출 | `naver.ts` `fetchNaverJson`, `NAVER_HOSTS`, `isStockCode` | `app/api/stocks/[code]/**`, `market-index.ts`, `naver-stocks.ts`, `market-indicators.ts`, `stock-summary.ts`, `stock-finance.ts`. 호스트가 셋이다(`MOBILE` 기본, `API` 지수 차트·해외 지수, `FRONT` 환율) |
 | 네이버 응답 문자열을 숫자로 | `parsers.ts` `parseInt0`, `parseFloat0`, `parseDecimalOrNull`, `parseKrwAmount` | `app/api/stock/today/**`, `app/api/stocks/[code]/**` |
 | 아바타 글자·색, 종목별 글 수 | `discussion.ts` `avatarInitial`, `hashIndex`, `countPostsByStock`, `UNKNOWN_AUTHOR` | `components/discussion/parts.tsx`, `app/discussions/page.tsx` |
+| 토론 게시판의 주소 쿼리(검색어·정렬·범위·쪽) | `discussion.ts` `parseBoardParams`, `boardHref`, `BoardParams`, `DEFAULT_BOARD_PARAMS` | `app/discussions/page.tsx`, `components/discussion/DiscussionBoard.tsx` |
+| 쪽 번호(전체 쪽 수, 주소의 쪽 번호 다듬기, 번호 줄) | `pagination.ts` `totalPagesOf`, `parsePage`, `paginationItems` | `components/ui/pagination.tsx` |
 | 좋아요·싫어요 행 쓰기 | `post-reactions.ts` `addReaction`, `removeReaction` | `discussion/DiscussionSection.tsx`, `PostLikeButtons.tsx`. 토글 규칙은 호출부 |
 | Supabase 클라이언트, 조인 결과 정규화 | `supabase/server.ts` `createClient`, `supabase/client.ts` `createClient`, `supabase/normalize.ts` `firstOrNull` | '지킬 것' |
 
-테스트는 test/lib/<이름>.test.ts에 있다: constants, discussion, format, indicators, market-index(순수 함수만), market-indicators, naver, naver-stocks, parsers, recent-stocks, short-credit, stock-finance, stock-summary, time, supabase/normalize. 아직 없는 것은 `rankings.ts`, `market.ts`, `post-reactions.ts`, `query-client.ts`, `utils.ts`, `supabase/client.ts`, `supabase/server.ts`다. 순수 함수를 고치면 그 테스트도 고친다. `naver-stocks.ts` 등의 `fetch*`(네트워크)는 테스트하지 않는다.
+테스트는 test/lib/<이름>.test.ts에 있다: constants, discussion, format, indicators, market-index(순수 함수만), market-indicators, naver, pagination, naver-stocks, parsers, recent-stocks, short-credit, stock-finance, stock-summary, time, supabase/normalize. 아직 없는 것은 `rankings.ts`, `market.ts`, `post-reactions.ts`, `query-client.ts`, `utils.ts`, `supabase/client.ts`, `supabase/server.ts`다. 순수 함수를 고치면 그 테스트도 고친다. `naver-stocks.ts` 등의 `fetch*`(네트워크)는 테스트하지 않는다.
 
 ## 지킬 것
 
@@ -78,7 +80,7 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 | 파일 | 내용 |
 | --- | --- |
 | `constants.ts` | 전역 상수: `PAGE_SIZE`, `ENGAGEMENT_THRESHOLD`, `STORAGE_KEYS`(`RECENT_STOCKS` 포함), `MA_PERIODS`, `RANKING`, `LIMITS`(`SEARCH_SUGGESTIONS`·`RECENT_STOCKS` 포함), `LIVE_CANDLE_POLL_MS` |
-| `discussion.ts` | 토론 화면용 순수 함수: 아바타 글자(`avatarInitial`)와 색 고르기(`hashIndex`), 종목별 글 수 세기(`countPostsByStock`) |
+| `discussion.ts` | 토론 화면용 순수 함수: 아바타 글자(`avatarInitial`)와 색 고르기(`hashIndex`), 종목별 글 수 세기(`countPostsByStock`), 게시판 주소 쿼리(`parseBoardParams`, `boardHref`) |
 | `format.ts` | 표시 포맷: 상대 시간, 원화 축약(만·억·조), 부호 퍼센트, 천단위, 부호 숫자(`formatSigned`), 등락 색 클래스(`toneClass`) |
 | `indicators.ts` | 순수 지표 계산(MA, 볼린저, RSI, OBV)과 `aggregateCandles`, 묶음 키 `candleGroupKey` |
 | `market-index.ts` | 시장 지수(코스피·코스닥·코스피200, 다우·나스닥·S&P 500, 달러/원): 타입, 네이버 응답 정규화(순수), 서버 조회 `fetchMarketOverview`·`fetchIndexCandles` |
@@ -86,6 +88,7 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 | `market.ts` | 서버 전용. KRX 영업일 판정 `getIsTradingDay`(`unstable_cache` 1시간). 호출처 없음 |
 | `naver-stocks.ts` | 네이버 실시간 종목 목록(`fetchLiveStocks`), 업종·테마(`fetchStockGroups`, `fetchStockGroupDetail`), 증권 주요 뉴스(`fetchMarketNews`)와 응답 정규화·`RankingTableRow` 변환(`liveToRankingRows`). 조회는 서버 전용 |
 | `naver.ts` | 서버 전용. 네이버 증권 JSON 호출 `fetchNaverJson`(3초 타임아웃, 실패는 `null`, 호스트는 `NAVER_HOSTS`), 종목코드 검사 |
+| `pagination.ts` | 쪽 나누기 순수 함수: 전체 쪽 수(`totalPagesOf`), 쪽 번호 다듬기(`parsePage`), 쪽 번호 줄의 칸(`paginationItems`) |
 | `parsers.ts` | 네이버 응답 문자열 파싱: 정수, 실수, 조·억 금액, 값 없음은 `null` |
 | `post-reactions.ts` | 좋아요·싫어요 행 추가·삭제. 카운트는 DB 트리거가 올린다 |
 | `query-client.ts` | TanStack `QueryClient` 생성. 서버는 매번 새로, 브라우저는 싱글톤 |

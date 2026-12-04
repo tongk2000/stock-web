@@ -12,7 +12,7 @@
 | `components/` | 화면 부품. `layout/`(앱 쉘), `market/`·`stock/`·`chart/`·`discussion/`·`search/`, `ui/`(shadcn), `theme-provider.tsx` | [components](components/CLAUDE.md) |
 | `lib/` | 외부 API 어댑터(`supabase/`, `naver.ts`와 네이버 응답을 정규화하는 `naver-stocks.ts`·`market-indicators.ts`·`stock-summary.ts`·`stock-finance.ts`), 순수 유틸, 상수(`constants.ts`), 랭킹 쿼리 | [lib](lib/CLAUDE.md) |
 | `contexts/` | 전역 상태 Provider와 `useXxx` 훅(Auth·Favorites·Sidebar) | 이 문서 |
-| `hooks/` | 재사용 클라이언트 훅 열 개 | 이 문서 |
+| `hooks/` | 재사용 클라이언트 훅 아홉 개 | 이 문서 |
 | `types/` | DB 테이블·뷰의 행 타입 | 이 문서 |
 
 서버와 클라이언트는 이렇게 나눈다.
@@ -32,7 +32,6 @@
 | 모바일 사이드바 열고 닫기 | `contexts/SidebarContext.tsx`의 `useSidebar`, `SidebarProvider` | 쓰는 곳 `AppHeader`, `LeftNav` |
 | 테마(light/dark/system) 바꾸기 | `components/theme-provider.tsx`의 `useTheme`, `ThemeProvider` | `contexts/`가 아니라 `components/`에 있다. 플래시 방지는 app 안내 |
 | 다크 여부(차트 색) | `hooks/useIsDark.ts`의 `useIsDark` | 쓰는 곳 `StockChartSection` |
-| 무한 스크롤을 붙인다 | `hooks/useInfiniteScroll.ts`의 `useInfiniteScroll` | 쓰는 곳 `DiscussionFeed`, `DiscussionSection` |
 | 스크롤 방향으로 모바일 하단바 숨김 | `hooks/useScrollAtTop.ts`의 `useScrollAtTop` | 쓰는 곳 `BottomBar`뿐이다(2026-12-04부터 데스크톱 헤더는 늘 보인다) |
 | 시장 지수(코스피·코스닥 등)를 읽고 폴링한다 | `hooks/useMarketOverview.ts`의 `useMarketOverview` | `/api/market/indices`, 쿼리 키 `market-overview`. 쓰는 곳 `IndexTicker`, `MarketBoard`, `IndexDashboard`. 타입은 `lib/market-index.ts` |
 | 시장지표(환율·금리·원자재·해외 지수)를 읽고 폴링한다 | `hooks/useMarketIndicators.ts`의 `useMarketIndicators` | `/api/market/indicators`, 쿼리 키 `market-indicators`, 1분. 쓰는 곳 `IndicatorBoard`, `IndicatorStrip`. 타입은 `lib/market-indicators.ts` |
@@ -55,7 +54,6 @@
 - 로컬 목록은 서버 `upsert`가 성공(`error` 없음)했을 때만 비운다. 실패하면 남겨 두고 다음 로그인 때 다시 시도한다. 이 순서를 바꾸면 비로그인 때 쌓은 즐겨찾기가 사라진다.
 - `STORAGE_KEYS`의 값(`vite-ui-theme`, `stock-favorites`, `stock-indicators`, `post-auth-next`, `stock-recent`)은 이미 배포된 사용자의 브라우저에 박혀 있다. 리터럴을 바꾸지 않는다. 상수 이름만 정리한다.
 - 훅은 브라우저 전용이라 `'use client'`를 붙인다.
-- `useInfiniteScroll`은 "센티넬이 보이면 콜백"만 한다. 콜백이 중복 실행을 스스로 막아야 한다.
 - `useTodayCandle`은 응답 `date`가 `kstToday()`가 아니면 버리고, 네트워크 오류는 삼키고 직전 값을 유지한다. 폴링은 평일 09:00~16:20(KST)만 하고 15:30 이후 첫 성공 응답에서 멈춘다.
 - 클라이언트에 `SUPABASE_SERVICE_ROLE_KEY`를 쓰지 않는다. 실시간 구독은 `useEffect` cleanup에서 `supabase.removeChannel(...)`로 푼다.
 - `addFavorite`·`removeFavorite`는 `setFavorites` 업데이터 안에서 Supabase 쓰기와 `saveLocal`을 부르고 쓰기 오류는 버린다(업데이터는 순수해야 한다). 고칠 때 이 점을 먼저 본다.
@@ -76,7 +74,6 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `useInfiniteScroll.ts` | 센티넬이 `rootMargin`(기본 200px) 안에 들어오면 콜백을 부름(`IntersectionObserver`). `enabled`로 끈다 |
 | `useIsDark.ts` | `<html>`의 `dark` 클래스를 `MutationObserver`로 따라가는 다크 여부(차트 테마 색용) |
 | `useMarketIndicators.ts` | 시장지표(`/api/market/indicators`) 조회·1분 폴링(TanStack Query, 키 `market-indicators`). 서버가 읽은 값을 `initial`로 받는다 |
 | `useMarketOverview.ts` | 시장 요약(`/api/market/indices`) 조회·폴링(TanStack Query, 장중 30초·그 밖 5분). 서버가 읽은 값을 `initial`로 받는다 |

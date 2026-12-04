@@ -19,7 +19,7 @@ App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기�
 | 없는 주소·`notFound()` 화면 | `not-found.tsx`의 `NotFound` | |
 | 검색(종목과 토론글) | `search/page.tsx`의 `SearchPage` | stocks, posts, profiles. 상한 `LIMITS.SEARCH_STOCKS`·`SEARCH_POSTS` |
 | 종목 상세(주소 stocks/코드) | `stocks/[code]/page.tsx`의 `StockPage`, `generateMetadata` | stocks, discussion_rooms. 차트 아래 `StockSummaryPanel`, 화면에 없는 `RecentStockTracker`가 최근 본 종목에 기록. 스켈레톤 `stocks/[code]/loading.tsx` |
-| 토론 게시판(주소 discussions, `?q=`) | `discussions/page.tsx`의 `DiscussionsPage`, `fetchHotStocks`, `HOT_SAMPLE_POSTS`, `HOT_STOCKS` | 피드·정렬·글쓰기는 클라이언트 `DiscussionBoard`. posts, stocks |
+| 토론 게시판(주소 discussions, `?q=`·`sort`·`scope`·`page`) | `discussions/page.tsx`의 `DiscussionsPage`, `fetchHotStocks`, `HOT_SAMPLE_POSTS`, `HOT_STOCKS` | 쿼리는 `lib/discussion.ts`의 `parseBoardParams`가 읽고 주소는 `boardHref`가 만든다. 피드·전환·글쓰기·쪽 번호는 클라이언트 `DiscussionBoard`. posts, stocks |
 | 토론 글 상세(주소 discussions/ID) | `discussions/[id]/page.tsx`의 `PostDetailPage`, `fetchPostWithStock`, `isIndexable`, `generateMetadata` | posts, stocks. SEO는 '지킬 것' |
 | 랭킹 허브(주소 rankings) | `rankings/page.tsx`의 `RankingsHubPage`, `HubCard` | 네 랭킹 미리보기 |
 | 거래대금·급증(주소 rankings/volume) | `rankings/volume/page.tsx`의 `VolumeRankingPage` | `getVolumeRanking`. 거래대금은 네이버 실시간 목록이 먼저, 실패하면 뷰 v_daily_change. 급증은 뷰 v_volume_surge |
@@ -28,7 +28,7 @@ App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기�
 | 토론 핫 종목(주소 rankings/trending) | `rankings/trending/page.tsx`의 `TrendingRankingPage` | `getTrendingRanking`, posts. `RANKING.TRENDING_WINDOW_HOURS` |
 | 유동물량 대비 거래량(주소 rankings/float-volume) | `rankings/float-volume/page.tsx`의 `FloatVolumeRankingPage` | `getFloatVolumeRanking`, 뷰 v_float_volume_ranking |
 | 업종과 상세(주소 industries, industries/번호) | `industries/page.tsx`의 `IndustriesRankingPage`, `TABS`, `industries/[no]/page.tsx`의 `IndustryDetailPage`, `parseNo` | `fetchStockGroups('industry')`, `fetchStockGroupDetail`, `GroupRankingTable`. 네이버 분류, 장중 실시간, 번호가 숫자가 아니거나 없으면 `notFound()` |
-| 테마와 상세(주소 themes, themes/번호) | `themes/page.tsx`의 `ThemesRankingPage`, `LIMIT`, `themes/[no]/page.tsx`의 `ThemeDetailPage`, `parseNo` | `fetchStockGroups('theme')`, `fetchStockGroupDetail`. 상세는 테마 설명과 종목별 편입 이유, ETF·ETN은 뺀다 |
+| 테마와 상세(주소 themes, themes/번호) | `themes/page.tsx`의 `ThemesRankingPage`, `PAGE_ROWS`, `themes/[no]/page.tsx`의 `ThemeDetailPage`, `parseNo` | `fetchStockGroups('theme')`, `fetchStockGroupDetail`. 상세는 테마 설명과 종목별 편입 이유, ETF·ETN은 뺀다 |
 | 섹터와 드릴다운(주소 rankings/sectors, rankings/sectors/이름) | `rankings/sectors/page.tsx`의 `SectorsRankingPage`, `rankings/sectors/[name]/page.tsx`의 `SectorDetailPage` | `getSectorRanking`·`getSectorConstituents`, 뷰 v_sector_ranking |
 | 로그인 콜백·복귀·닉네임(주소 auth/callback, auth/return, auth/setup) | `auth/callback/route.ts`의 `GET`, `auth/return/page.tsx`의 `AuthReturnPage`, `auth/setup/page.tsx`의 `SetupPage`, `consumeNextPath` | '지킬 것'의 인증 흐름 |
 | 여러 종목 오늘 시세(Naver 직접) | `api/stock/today/route.ts`의 `GET`, `fetchPrice` | Naver basic, `LIMITS.BATCH_PRICE_CODES`. 쓰는 곳 `FavoriteStockPrices` |

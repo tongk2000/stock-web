@@ -20,9 +20,9 @@
 | --- | --- |
 | `CommentSection.tsx` | 글 하나의 댓글·답글(아바타 행, 답글은 세로선 안), 입력 줄, 실시간 INSERT·DELETE |
 | `DiscussionBoard.tsx` | 토론 게시판 본문: 글쓰기 입구, 최신·인기와 전체·관심 종목 전환, 검색, 피드, 옆 단(글이 많은 종목, 관심 종목 토론방, 이용 안내) |
-| `DiscussionFeed.tsx` | 토론 글 피드(검색어·정렬·종목 거르기·개수 제한, 무한 스크롤). 게시판·홈이 같이 쓴다 |
+| `DiscussionFeed.tsx` | 토론 글 피드(검색어·정렬·종목 거르기·개수 제한, 쪽 번호). 게시판·홈이 같이 쓴다 |
 | `DiscussionSearchForm.tsx` | `/discussions?q=` 검색 폼 |
-| `DiscussionSection.tsx` | 종목 토론방: 글쓰기 상자, 글 행(아바타·조작 줄·'자세히' 링크), 좋아요·싫어요, 댓글 펼치기, 실시간 |
+| `DiscussionSection.tsx` | 종목 토론방: 글쓰기 상자, 글 행(아바타·조작 줄·'자세히' 링크), 좋아요·싫어요, 댓글 펼치기, 쪽 번호, 실시간 |
 | `HomeDiscussion.tsx` | 홈 토론 구역: 관심 종목 글과 전체 최근 글 전환(둘 다 미리보기) |
 | `parts.tsx` | 토론 공용 부품: `Avatar`(닉네임 첫 글자·색), `AuthorLine`, `ProBadge`, `StockChip`, `PostStats` |
 | `PostCard.tsx` | 토론글 목록의 한 행(`PostCard`), 목록 카드(`PostList`, `PostListSkeleton`), 피드 select `POST_CARD_SELECT` |
@@ -94,3 +94,4 @@
 | --- | --- |
 | `button.tsx` | shadcn `Button`·`buttonVariants`(`@base-ui/react`) |
 | `card.tsx` | `Card`(`cardClass`), 구역 제목 `SectionHeader`, 빈 상태 `EmptyState` |
+| `pagination.tsx` | 쪽 번호 줄 `Pagination`(링크 `hrefFor` 또는 버튼 `onPageChange`). 쪽이 하나면 그리지 않는다 |

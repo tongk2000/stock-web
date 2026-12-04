@@ -36,10 +36,10 @@
 | 차트 그리기(패널 높이, 색, 툴팁, 패널 legend) | `chart/CandleChart.tsx` `IndicatorOptions`, `PANE_KEYS`, `SUB_PANES`, `saveSubHeights`, `shortLegend`, `creditLegend`, `loadPaneH`, `CHART_COLORS`, `MA_COLORS`, `lineVal`, `overlayRef`, `maKey` | `StockChartSection`에도 `MA_COLORS`가 또 있다 |
 | 차트 모바일 제스처(핀치 차단, 패널 롱프레스 드래그) | `chart/CandleChart.tsx` `blockPinch`, `getSepYs`, `onSepStart`, `onSepMove`, `onSepEnd` | |
 | 차트 메모(모달, 저장·삭제) | `stock/StockChartSection.tsx` `handleDateClick`, `saveMemo`, `deleteMemo`, `memoRecord`, `selectedDate` | `chart_memos` 테이블. 날짜는 `CandleChart`의 `hoveredDateRef` |
-| 토론방(작성, 무한 스크롤, 실시간) | `discussion/DiscussionSection.tsx` `POST_SELECT`, `loadMore`, `handleSubmit`, `handleDelete` | `PAGE_SIZE.ROOM`, 채널 `room:<roomId>` |
+| 토론방(작성, 쪽 번호, 실시간) | `discussion/DiscussionSection.tsx` `POST_SELECT`, `goToPage`, `pageState`, `newCount`, `handleSubmit`, `handleDelete` | `PAGE_SIZE.ROOM`, 채널 `room:<roomId>` |
 | 글 좋아요·싫어요 | `discussion/DiscussionSection.tsx` `handleLike`, `handleDislike`, `discussion/PostLikeButtons.tsx` `PostLikeButtons` | `lib/post-reactions.ts`, 채널 `post-detail:<postId>` |
 | 댓글·답글(1단계, 멘션) | `discussion/CommentSection.tsx` `SELECT_COLS`, `normalize`, `handleSubmit`, `startReply`, `CommentItem` | 채널 `comments:<postId>` |
-| 토론 피드(검색어·정렬·종목 거르기) | `discussion/DiscussionFeed.tsx` `fetchPage`, `FeedSort`, `discussion/PostCard.tsx` `PostCard`, `PostList`, `PostListSkeleton`, `POST_CARD_SELECT` | `PAGE_SIZE.DEFAULT`. 최신순은 `created_at` 커서, 인기순은 offset |
+| 토론 피드(검색어·정렬·종목 거르기) | `discussion/DiscussionFeed.tsx` `requestKey`, `Loaded`, `FeedSort`, `discussion/PostCard.tsx` `PostCard`, `PostList`, `PostListSkeleton`, `POST_CARD_SELECT` | `PAGE_SIZE.DEFAULT`. 쪽 번호(`page`·`hrefForPage`)와 전체 건수(`count: 'exact'`) |
 | 토론 게시판(글쓰기 입구, 정렬·범위 전환, 옆 단) | `discussion/DiscussionBoard.tsx` `SORTS`, `SCOPES`, `Segmented`, `HotStock` | `app/discussions/page.tsx`가 `hotStocks`를 넘긴다 |
 | 게시판 글쓰기(종목 고르기 → 등록) | `discussion/PostComposer.tsx` `handleSubmit`, `pick`, `QUICK_PICKS`, `MAX_LENGTH` | `discussion_rooms`(공식방), `posts`. `hooks/useStockSuggestions.ts` |
 | 토론 공용 부품(아바타, 작성자 줄, 종목 칩, 반응 수) | `discussion/parts.tsx` `Avatar`, `AuthorLine`, `ProBadge`, `StockChip`, `PostStats`, `AVATAR_TONES` | `lib/discussion.ts` `avatarInitial`, `hashIndex` |
@@ -49,6 +49,7 @@
 | 최근 본 종목(기록, 사이드바 목록) | `stock/RecentStockTracker.tsx`, `layout/LeftNav.tsx` | `hooks/useRecentStocks.ts`, `STORAGE_KEYS.RECENT_STOCKS`, `LIMITS.RECENT_STOCKS` |
 | 앱 쉘(헤더, 사이드바, 하단바, 꼬리말) | `layout/AppHeader.tsx` `Brand`, `AccountButton`, `layout/LeftNav.tsx` `navGroups`, `activeNavHref`, `themeOptions`, `layout/BottomBar.tsx` `keyboardOffset`, `layout/SiteFooter.tsx` | 배치는 `app/layout.tsx`. 계정은 데스크톱은 헤더, 모바일은 드로어. 메뉴는 홈·지수·시장지표·랭킹(하위: 거래량·유동물량 대비·등락률·업종·테마·토론 핫·가치·시총)·뉴스·토론방이고 '섹터'는 뺐다. 즐겨찾기 아래에 '최근 본 종목' |
 | 페이지 틀·카드·구역 제목 | `layout/PageShell.tsx` `PageShell`, `PageHeader`, `ui/card.tsx` `Card`, `cardClass`, `SectionHeader`, `EmptyState` | '디자인 규약' |
+| 쪽 번호 줄 | `ui/pagination.tsx` `Pagination`, `CELL` | `lib/pagination.ts` `paginationItems`, `totalPagesOf`, `parsePage`. 쓰는 곳 `DiscussionFeed`, `DiscussionSection`, `app/themes/page.tsx` |
 | 헤더 지수 띠(코스피·코스닥) | `market/IndexTicker.tsx` `TICKER_CODES` | `hooks/useMarketOverview.ts`, `/api/market/indices` |
 | 홈 시장지표 줄(타일), 시장지표 페이지 본문 | `market/IndicatorStrip.tsx` `IndicatorStrip`, `IndicatorTile`, `IndicatorTiles`, `market/IndicatorBoard.tsx` `IndicatorBoard`, `GroupTable`, `IndicatorRow` | `hooks/useMarketIndicators.ts`, `lib/market-indicators.ts` |
 | 홈 오늘의 랭킹 전환 카드 | `market/RankingTabsCard.tsx` `RankingTabsCard` | 서버가 읽은 값을 props로 받는다(`app/page.tsx`) |
@@ -79,7 +80,7 @@
 ## 지킬 것
 
 - **차트 패널 높이는 드래그를 끝낼 때만 저장한다**(`CandleChart`의 `saveSubHeights`: 모바일 `onSepEnd`, 데스크톱 `mouseup`). 2026-11-23까지는 effect cleanup에서도 저장했는데, 공매도·신용 패널을 켜면 데이터 도착으로 차트가 곧바로 다시 만들어지면서 레이아웃 전 높이(30px 안팎)가 저장돼 패널이 납작해졌다. `loadPaneH`는 50 미만 값을 버린다.
-- 토론방 실시간(`DiscussionSection`): 채널 `room:<roomId>`가 `posts`의 INSERT·UPDATE·DELETE를 듣고 로컬 `posts`에 증분 반영한다(리페치 없음). INSERT는 새 id로 `POST_SELECT`를 한 번 조회해 앞에 붙이고, UPDATE는 세 카운트만, DELETE는 id로 거른다(필터 없이 구독). 내 글도 INSERT 이벤트로 받으니 Realtime이 끊기면 안 보인다. 댓글은 `insert().select()`로 바로 넣고 id로 중복을 막는다.
+- 토론방 실시간(`DiscussionSection`): 채널 `room:<roomId>`가 `posts`의 INSERT·UPDATE·DELETE를 듣고 로컬 `posts`에 증분 반영한다(리페치 없음). INSERT는 새 id로 `POST_SELECT`를 한 번 조회해 (1쪽이면) 앞에 붙이고, UPDATE는 세 카운트만, DELETE는 id로 거른다(필터 없이 구독). 내 글도 INSERT 이벤트로 받으니 Realtime이 끊기면 안 보인다. 댓글은 `insert().select()`로 바로 넣고 id로 중복을 막는다.
 - 구독은 `useEffect` cleanup에서 `supabase.removeChannel(channel)`로 푼다(세 곳 모두). 새 구독도 같이 한다. 빠지면 채널이 쌓인다.
 - 차트 흐름: `StockChartSection`이 `candles` 테이블 일봉을 읽는다. `통합`은 KRX·NXT를 `mergeCandles`로 합치고(KRX 날짜 기준, 거래량 합, 시가·종가는 KRX), `KRX`는 그대로 쓴다. NXT 버튼은 `disabled`('준비 중')다. 오늘 봉을 얹고 `aggregateCandles`로 주·월봉을 만들어 `CandleChart`에 넘긴다.
 - `CandleChart`는 `dynamic(..., { ssr: false })`로 부른다. 마운트 뒤 `clientHeight`·`window`·localStorage를 읽는 effect에서 `createChart`를 하기 때문이다(이유 주석은 없다). 자리표시자 높이를 `CandleChart` 래퍼(`h-[450px] md:h-[590px]`)와 맞춘다.
@@ -91,6 +92,8 @@
 - `StockChartSection`의 지표 설정은 마운트 뒤 effect에서 읽고(`initialized`) 읽기 전에는 저장하지 않는다. 첫 렌더에서 localStorage를 읽으면 하이드레이션이 어긋난다.
 - 높이·폭 약속: `AppHeader`(데스크톱) `h-14` = `LeftNav` `sm:top-14`, `AppHeader`의 브랜드 칸 `w-60` = `LeftNav` `sm:w-60`, `BottomBar` `h-16` = `<body>`의 `pb-16`(`app/layout.tsx`).
 - **메뉴는 묶음으로 둔다**(`LeftNav`의 `navGroups`: 홈 / 시장 / 랭킹 / 커뮤니티, 그 아래 관심 종목·최근 본 종목). 2026-12-04 사용자: "메뉴가 전반적으로 구조가 잘 잡힌 모양새가 아니야". 전에는 홈·지수·시장지표·랭킹(하위에 업종·테마·토론 핫까지)·뉴스·토론방이 한 줄로 섞여 있었다. 새 페이지는 맞는 묶음에 넣고, 하위 메뉴(들여쓰기)를 다시 만들지 않는다. 선택 표시는 `activeNavHref`가 가장 긴 경로 하나만 고른다.
+- **긴 목록은 무한 스크롤이 아니라 쪽 번호로 나눈다**(`ui/pagination.tsx`). 2026-12-04 사용자: "무한 스크롤 말고 페이징 처리는 어때?". 주소가 있는 목록(토론 게시판, 테마)은 쪽 번호를 쿼리(`?page=`)에 두고 링크로, 탭 안의 목록(종목 토론방)은 상태로 두고 버튼으로 옮긴다. 무한 스크롤 훅(`useInfiniteScroll`)은 지웠다.
+- 토론방(`DiscussionSection`)의 실시간 INSERT는 1쪽을 볼 때만 목록 앞에 붙이고(쪽 크기를 넘는 끝은 잘라 낸다), 다른 쪽에서는 `newCount`만 올려 '새 글 n개 보기'로 알린다. 실시간 콜백은 `pageRef`·`postsRef`로 지금 쪽과 목록을 읽는다(구독은 방마다 한 번).
 - **토론 화면은 `discussion/parts.tsx`의 부품으로 맞춘다**(아바타 + 작성자 줄 → 본문 → 반응). 글 목록·토론방·댓글·글 상세가 같은 모양이어야 한다. 프로필 사진이 없어 아바타는 닉네임 첫 글자와 해시로 고른 색이다(같은 닉네임은 늘 같은 색).
 - 데스크톱 헤더는 스크롤해도 늘 보인다(2026-12-04까지는 아래로 스크롤하면 숨었고 그때마다 사이드바가 위아래로 움직였다). 스크롤로 숨는 것은 모바일 `BottomBar`뿐이다. 모바일 머리(브랜드·지수 띠)는 고정하지 않아 스크롤과 함께 올라간다.
 - `CandleChart`는 종목(`StockChartSection`)과 지수(`market/IndexChart`)가 같이 쓴다. 지수에는 메모·공매도·신용잔고가 없으니 그 props 없이도 깨지지 않게 둔다. `IndexChart`의 `INDICATORS`는 모듈 상수다(렌더마다 새 객체면 차트가 다시 만들어진다).
