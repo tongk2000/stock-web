@@ -116,13 +116,10 @@ export function LeftNav() {
 
   return (
     <>
-      {/* 모바일 배경 오버레이 */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 sm:hidden"
-          onClick={close}
-        />
-      )}
+      {/* 모바일 배경: 누르면 닫히는 투명한 판. 어둡게 덮는 것은 아래 사이드바의 그림자가 한다.
+          화면 위 끝에 닿는 고정 요소에 반투명 검정 배경을 주면 iOS 사파리가 그 색(회색)을
+          상태 표시줄 색으로 가져간다(2026-12-04 실기기에서 상태 표시줄이 회색 띠가 됐다) */}
+      {isOpen && <div className="fixed inset-0 z-40 sm:hidden" onClick={close} />}
 
       {/* 사이드바 */}
       <aside
@@ -131,7 +128,9 @@ export function LeftNav() {
           'fixed top-0 right-0 z-50 flex h-full w-64 flex-col border-l border-sidebar-border bg-sidebar',
           'sm:sticky sm:top-14 sm:right-auto sm:z-auto sm:h-[calc(100vh-3.5rem)] sm:w-60 sm:shrink-0 sm:border-l-0 sm:border-r',
           'transition-transform duration-300 ease-in-out',
-          isOpen ? 'translate-x-0' : 'translate-x-full sm:translate-x-0',
+          isOpen
+            ? 'translate-x-0 max-sm:shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)]'
+            : 'translate-x-full sm:translate-x-0',
         )}
       >
         {/* 모바일 드로어 머리 (브랜드 + 닫기) */}

@@ -36,6 +36,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // 브라우저가 상태 표시줄·주소창을 물들일 때 쓰는 색. 모바일 머리(bg-card)와 같게 둔다
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#15171c" },
+  ],
 };
 
 export default function RootLayout({
