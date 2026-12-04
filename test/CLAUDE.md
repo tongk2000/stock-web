@@ -6,7 +6,7 @@
 
 `src/lib/`의 순수 함수를 vitest로 검사한다(`npm test`, 설정은 루트 `vitest.config.ts`). 소스 경로를 따라 `test/lib/format.test.ts`처럼 둔다. 컴포넌트·훅·API 라우트·DB(Supabase)·수집 배치는 자동 테스트가 없다. 그쪽을 고치면 무엇을 어떻게 확인했는지 보고에 적는다. 전체 검사는 저장소 루트에서 `sh tool/check.sh`.
 
-테스트하지 않는 `src/lib/` 파일: `market.ts`(`next/cache`의 `unstable_cache`와 네트워크), `naver.ts`의 `fetchNaverJson`(네트워크), `post-reactions.ts`(Supabase 클라이언트), `rankings.ts`(Supabase 조회), `query-client.ts`, `utils.ts`, `supabase/client.ts`·`supabase/server.ts`.
+테스트하지 않는 `src/lib/` 파일: `market.ts`(`next/cache`의 `unstable_cache`와 네트워크), `naver.ts`의 `fetchNaverJson`(네트워크), `naver-stocks.ts`·`market-indicators.ts`·`stock-summary.ts`·`stock-finance.ts`의 `fetch*`(네트워크. 같은 파일의 `parse*` 등 순수 함수는 테스트한다), `post-reactions.ts`(Supabase 클라이언트), `rankings.ts`(Supabase 조회), `query-client.ts`, `utils.ts`, `supabase/client.ts`·`supabase/server.ts`.
 
 ## 어디를 볼까
 
@@ -18,6 +18,11 @@
 | Naver 응답 문자열 파싱을 고친다 | `lib/parsers.test.ts`의 `parseKrwAmount`, `parseInt0` | 소스 `src/lib/parsers.ts` |
 | KST 날짜·주말 판정을 고친다 | `lib/time.test.ts`의 `kstToday`, `isKstWeekend` | 소스 `src/lib/time.ts` |
 | 시장 지수 응답 정규화를 고친다 | `lib/market-index.test.ts`의 `parseIndexQuote`, `parseIndexIntegration`, `downsample` | 소스 `src/lib/market-index.ts`. `fetchMarketOverview`·`fetchIndexCandles`(네트워크)는 테스트하지 않는다 |
+| 네이버 실시간 종목 목록·업종·테마·뉴스 정규화, 랭킹 표 행 변환을 고친다 | `lib/naver-stocks.test.ts`의 `parseLiveStock`, `parseStockGroup`, `parseMarketNews`, `liveToRankingRows` | 소스 `src/lib/naver-stocks.ts` |
+| 시장지표 묶음 정의·응답 정규화를 고친다 | `lib/market-indicators.test.ts`의 `INDICATOR_GROUPS`, `indicatorRequest`, `toIndicatorQuote`, `buildGroups`, `pickSummary`, `formatTradedAt` | 소스 `src/lib/market-indicators.ts` |
+| 최근 본 종목 목록·자동완성 순서를 고친다 | `lib/recent-stocks.test.ts`의 `addRecentStock`, `parseRecentStocks`, `rankStockSuggestions` | 소스 `src/lib/recent-stocks.ts` |
+| 종목 요약·호가·컨센서스 계산을 고친다 | `lib/stock-summary.test.ts`의 `parseStockSummary`, `parsePeer`, `parseKrwText`, `parseOrderBook`, `rangePosition`, `upsidePercent`, `recommLabel`, `formatKrwUnits` | 소스 `src/lib/stock-summary.ts` |
+| 종목 재무·리서치 정규화를 고친다 | `lib/stock-finance.test.ts`의 `parseFinance`, `parseResearch`, `researchUrl` | 소스 `src/lib/stock-finance.ts` |
 | 종목코드 검증을 고친다 | `lib/naver.test.ts`의 `isStockCode` | 소스 `src/lib/naver.ts` |
 | Supabase 조인 결과 정규화를 고친다 | `lib/supabase/normalize.test.ts`의 `firstOrNull` | 소스 `src/lib/supabase/normalize.ts` |
 | 스토리지 키 리터럴을 건드린다 | `lib/constants.test.ts`의 `STORAGE_KEYS` | 바꾸면 기존 사용자의 저장소 값이 사라진다. 저장소 규칙 참고 |
@@ -41,13 +46,18 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `constants.test.ts` | `STORAGE_KEYS` 리터럴이 바뀌지 않았는지 고정 |
+| `constants.test.ts` | `STORAGE_KEYS` 리터럴(`RECENT_STOCKS` 포함)이 바뀌지 않았는지 고정 |
 | `format.test.ts` | 상대 시각, 원화 축약, 퍼센트, 천단위, 부호 숫자 표기와 등락 색 클래스 |
 | `indicators.test.ts` | 이동평균·볼린저밴드·RSI·OBV, 일봉의 주봉·월봉 집계(주·월·연 경계) |
 | `market-index.test.ts` | 지수 시세·요약(수급, 등락 종목 수)·분봉·일봉 응답 정규화, 점 줄이기(`downsample`), 지수 코드 검사 |
+| `market-indicators.test.ts` | 시장지표 묶음 정의, 조회 경로(`indicatorRequest`), 응답 정규화, 묶기, 요약 고르기, 기준 시각 표기 |
+| `naver-stocks.test.ts` | 실시간 종목 한 줄·업종·테마·주요 뉴스 정규화, 랭킹 표 행 변환(`liveToRankingRows`) |
 | `naver.test.ts` | 종목코드 6자리 검증(`isStockCode`) |
 | `parsers.test.ts` | Naver 응답 문자열의 정수·실수·소수·원화 단위 파싱 |
+| `recent-stocks.test.ts` | 최근 본 종목 추가(앞으로 이동·상한), localStorage 문자열 파싱, 자동완성 순서 |
 | `short-credit.test.ts` | 공매도·신용잔고 행 정규화(문자열 numeric), 일·주·월봉 점 맞추기(빈 날, null, 거래량 0), 주봉 묶음 키 |
+| `stock-finance.test.ts` | 재무 응답의 기간·항목 정규화, 리서치 목록 정규화, 리포트 원문 주소 |
+| `stock-summary.test.ts` | 종목 요약·동일업종·호가 정규화, 금액 문자열 파싱, 범위 위치·괴리율·투자의견·금액 표기 |
 | `time.test.ts` | KST 날짜·주말 판정(자정 경계), 체결일 문자열 정리 |
 
 ### `lib/supabase/`
