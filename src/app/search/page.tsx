@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { LIMITS } from '@/lib/constants';
 import SearchForm from '@/components/search/SearchForm';
-import PostCard, { PostList } from '@/components/discussion/PostCard';
+import PostCard, { POST_CARD_SELECT, PostList } from '@/components/discussion/PostCard';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import { Card, EmptyState, SectionHeader } from '@/components/ui/card';
 
@@ -62,7 +62,7 @@ export default async function SearchPage({
       .limit(LIMITS.SEARCH_STOCKS),
     supabase
       .from('posts')
-      .select('id, content, created_at, like_count, stock_code, user_id')
+      .select(POST_CARD_SELECT)
       .ilike('content', `%${escaped}%`)
       .order('created_at', { ascending: false })
       .limit(LIMITS.SEARCH_POSTS),

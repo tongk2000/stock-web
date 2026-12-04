@@ -4,7 +4,7 @@
  * 통합 검색 입력입니다. 입력하는 동안 종목 자동완성을 보이고, Enter는 검색 페이지로 갑니다.
  *
  * 동작:
- *   - 입력 중: 종목명·코드로 `stocks`를 찾아 후보를 띄운다(`LIMITS.SEARCH_SUGGESTIONS`개, 200ms 디바운스)
+ *   - 입력 중: 종목명·코드로 `stocks`를 찾아 후보를 띄운다(`hooks/useStockSuggestions.ts`)
  *   - 후보를 누르거나 ↑↓로 고른 뒤 Enter: 그 종목 상세로 이동
  *   - 고르지 않고 Enter(또는 폼 submit): `/search?q=...`(종목과 토론글을 함께 보여줌)
  *   - Esc·바깥 클릭: 후보 닫기
@@ -16,14 +16,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
-import { LIMITS } from '@/lib/constants';
-import { rankStockSuggestions } from '@/lib/recent-stocks';
+import { useStockSuggestions } from '@/hooks/useStockSuggestions';
 import { cn } from '@/lib/utils';
 
-type Suggestion = { code: string; name: string; market: string };
-
-const DEBOUNCE_MS = 200;
 const MARKET_LABEL: Record<string, string> = { KOSPI: '코스피', KOSDAQ: '코스닥' };
 
 /** compact: 데스크톱 헤더(h-14)용 낮은 입력창(후보는 아래로). 모바일 하단바는 기본값(후보는 위로) */
@@ -33,8 +28,8 @@ export default function StockSearch({ compact = false }: { compact?: boolean }) 
   const formRef = useRef<HTMLFormElement>(null);
   const [query, setQuery] = useState('');
   const [isNavigating, setIsNavigating] = useState(false);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
+  const suggestions = useStockSuggestions(query, open);
   // ↑↓로 고른 후보. -1이면 고르지 않은 상태(Enter는 검색 페이지로)
   const [activeIndex, setActiveIndex] = useState(-1);
 
@@ -46,33 +41,12 @@ export default function StockSearch({ compact = false }: { compact?: boolean }) 
     }
   }, [pathname]);
 
-  // 입력이 멈추면 후보를 찾는다. 늦게 온 앞선 응답은 버린다
-  useEffect(() => {
-    const q = query.trim();
-    // 입력이 비면 목록을 그리지 않으니(showList) 앞선 후보를 지우지 않고 둔다
-    if (!q || !open) return;
-
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      // % _ \ 는 ILIKE 메타문자라 사용자 입력에 그대로 두면 안 됨
-      const escaped = q.replace(/([\\%_])/g, '\\$1');
-      const supabase = createClient();
-      // 이름에 든 것과 코드가 그렇게 시작하는 것을 따로 찾아 합친다(.or()는 입력의 쉼표·괄호에 약하다)
-      const [byName, byCode] = await Promise.all([
-        supabase.from('stocks').select('code, name, market').ilike('name', `%${escaped}%`).limit(30),
-        supabase.from('stocks').select('code, name, market').ilike('code', `${escaped}%`).limit(10),
-      ]);
-      if (cancelled) return;
-      const found = [...(byCode.data ?? []), ...(byName.data ?? [])] as Suggestion[];
-      setSuggestions(rankStockSuggestions(q, found, LIMITS.SEARCH_SUGGESTIONS));
-      setActiveIndex(-1);
-    }, DEBOUNCE_MS);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [query, open]);
+  // 후보가 바뀌면 ↑↓로 골라 둔 것을 푼다(렌더 중에 앞선 후보와 견줘 맞춘다)
+  const [seenSuggestions, setSeenSuggestions] = useState(suggestions);
+  if (seenSuggestions !== suggestions) {
+    setSeenSuggestions(suggestions);
+    setActiveIndex(-1);
+  }
 
   // 바깥을 누르면 후보를 닫는다
   useEffect(() => {

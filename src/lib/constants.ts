@@ -8,15 +8,13 @@
 /**
  * 토론 피드 페이지네이션 기본 크기.
  *
- * 화면별로 밀도가 다르므로 다음 세 값을 노출합니다:
- *   - `DEFAULT`     : 전체 토론 피드 (홈의 최근 글, /discussions)
+ * 화면별로 밀도가 다르므로 다음 두 값을 노출합니다:
+ *   - `DEFAULT`     : 토론 피드 (/discussions. 관심 종목만 볼 때도 같다)
  *   - `ROOM`        : 종목별 토론방 (/stocks/[code]) — 긴 대화 흐름을 보여줘야 해서 크게 잡음
- *   - `FAVORITES`   : 즐겨찾기 모음 피드 — N개 종목 합쳐 조회하므로 전체보다 작게 잡음
  */
 export const PAGE_SIZE = {
   DEFAULT: 20,
   ROOM: 30,
-  FAVORITES: 15,
 } as const;
 
 /**

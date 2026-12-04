@@ -4,7 +4,8 @@
  * PostLikeButtons
  *
  * 토론글 상세 페이지용 좋아요·싫어요·댓글수 표시 + 상호작용 버튼.
- * - 보조 버튼 모양 둘(좋아요/싫어요) + 댓글 수. 눌린 좋아요는 `primary`, 눌린 싫어요는 `foreground` 색.
+ * - 글 본문 카드 안쪽 아래 줄(위에 `border-t`)에 놓인다. 왼쪽에 보조 버튼 모양 둘(좋아요/싫어요),
+ *   오른쪽 끝에 댓글 수. 눌린 좋아요는 `primary`, 눌린 싫어요는 `foreground` 색.
  * - 서버에서 받은 초기 카운트를 시작 값으로 쓰고, 클릭 시 optimistic 업데이트.
  * - 본인 글은 좋아요/싫어요 비활성화.
  * - posts 테이블 UPDATE 실시간 구독으로 다른 사용자의 투표를 반영.
@@ -132,6 +133,7 @@ export default function PostLikeButtons({
       <button
         onClick={handleLike}
         disabled={!user || isMyPost}
+        aria-pressed={liked}
         title={isMyPost ? '본인 글에는 좋아요를 누를 수 없습니다' : undefined}
         className={cn(
           'flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
@@ -142,30 +144,34 @@ export default function PostLikeButtons({
               : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
         )}
       >
-        <ThumbsUp size={14} />
+        <ThumbsUp className="size-4" aria-hidden />
+        <span className="sr-only">좋아요</span>
         <span className="tabular-nums">{likes}</span>
       </button>
 
       <button
         onClick={handleDislike}
         disabled={!user || isMyPost}
+        aria-pressed={disliked}
         title={isMyPost ? '본인 글에는 싫어요를 누를 수 없습니다' : undefined}
         className={cn(
           'flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
           disliked
-            ? 'border-foreground/30 bg-accent text-foreground'
+            ? 'border-foreground/25 bg-accent text-foreground'
             : isMyPost
               ? 'cursor-not-allowed border-border bg-card text-muted-foreground/40'
               : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
         )}
       >
-        <ThumbsDown size={14} />
+        <ThumbsDown className="size-4" aria-hidden />
+        <span className="sr-only">싫어요</span>
         <span className="tabular-nums">{dislikes}</span>
       </button>
 
-      <div className="ml-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-        <MessageSquare size={14} />
-        <span className="tabular-nums">{comments}</span>
+      <div className="ml-auto flex items-center gap-1.5 text-sm text-muted-foreground">
+        <MessageSquare className="size-4" aria-hidden />
+        <span>댓글</span>
+        <span className="tabular-nums font-medium text-foreground">{comments}</span>
       </div>
     </div>
   );

@@ -1,16 +1,44 @@
 /**
- * 토론방 검색 페이지 (서버 컴포넌트)
+ * 토론 게시판 (서버 컴포넌트)
  *
- * `?q=...` 쿼리 파라미터를 읽어 `DiscussionFeed`에 prop으로 전달합니다.
- * 무한 스크롤은 `DiscussionFeed`(클라이언트)에서 처리합니다.
+ * URL: /discussions?q=...
+ *
+ * 최근 글에서 종목별 글 수를 세어 '글이 많은 종목'을 만들고, `?q=`(본문 검색어)와 함께
+ * `DiscussionBoard`(클라이언트: 피드, 정렬·범위 전환, 글쓰기)에 넘깁니다.
  * 틀은 `PageShell` + `PageHeader`(검색어가 있으면 설명 줄에 결과 문구).
  */
 
-import DiscussionFeed from '@/components/discussion/DiscussionFeed';
-import DiscussionSearchForm from '@/components/discussion/DiscussionSearchForm';
+import DiscussionBoard, { type HotStock } from '@/components/discussion/DiscussionBoard';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { countPostsByStock } from '@/lib/discussion';
+import { createClient } from '@/lib/supabase/server';
 
-export const metadata = { title: '토론방' };
+export const metadata = { title: '토론' };
+
+/** '글이 많은 종목'을 셀 때 보는 최근 글 수 */
+const HOT_SAMPLE_POSTS = 500;
+/** '글이 많은 종목'에 보이는 종목 수 */
+const HOT_STOCKS = 8;
+
+async function fetchHotStocks(): Promise<HotStock[]> {
+  const supabase = await createClient();
+  const { data: posts } = await supabase
+    .from('posts')
+    .select('stock_code, created_at')
+    .order('created_at', { ascending: false })
+    .limit(HOT_SAMPLE_POSTS);
+
+  const counts = countPostsByStock((posts ?? []) as { stock_code: string; created_at: string }[], HOT_STOCKS);
+  if (counts.length === 0) return [];
+
+  const { data: stocks } = await supabase
+    .from('stocks')
+    .select('code, name')
+    .in('code', counts.map((c) => c.code));
+  const names = new Map((stocks ?? []).map((s) => [s.code as string, s.name as string]));
+
+  return counts.map((c) => ({ code: c.code, name: names.get(c.code) ?? c.code, count: c.count }));
+}
 
 export default async function DiscussionsPage({
   searchParams,
@@ -19,12 +47,17 @@ export default async function DiscussionsPage({
 }) {
   const { q } = await searchParams;
   const query = q?.trim() ?? '';
+  const hotStocks = await fetchHotStocks();
 
   return (
     <PageShell>
-      <PageHeader title="토론방" description={query ? <>&quot;{query}&quot; 검색 결과</> : undefined} />
-      <DiscussionSearchForm defaultValue={query} />
-      <DiscussionFeed query={query} />
+      <PageHeader
+        title="토론"
+        description={
+          query ? <>&quot;{query}&quot; 검색 결과</> : '종목 이야기를 나누는 곳. 글은 종목마다 있는 토론방에 올라갑니다.'
+        }
+      />
+      <DiscussionBoard query={query} hotStocks={hotStocks} />
     </PageShell>
   );
 }

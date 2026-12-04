@@ -3,8 +3,9 @@
 /**
  * HomeDiscussion
  *
- * 홈의 토론 구역입니다. 관심 종목이 있으면 '관심 종목' 피드를 먼저 보이고
- * '전체'로 바꿀 수 있습니다. 없으면 전체 최근 글 몇 개만 미리 보입니다.
+ * 홈의 토론 구역입니다. 관심 종목이 있으면 그 종목들의 최근 글을 먼저 보이고
+ * '전체'로 바꿀 수 있습니다. 없으면 전체 최근 글만 보입니다. 둘 다 몇 개만 미리 보이고
+ * 이어 보기는 토론 게시판(`/discussions`)에서 합니다.
  */
 
 import { useState } from 'react';
@@ -12,10 +13,11 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { SectionHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import DiscussionFeed from './DiscussionFeed';
-import FavoriteDiscussionFeed from './FavoriteDiscussionFeed';
 
 /** 전체 최근 글 미리보기 개수 */
 const PREVIEW_COUNT = 6;
+/** 관심 종목 글 미리보기 개수. 더 보려면 토론 게시판으로 간다 */
+const FAVORITES_COUNT = 10;
 
 type Tab = 'favorites' | 'all';
 
@@ -55,7 +57,15 @@ export default function HomeDiscussion() {
           </div>
         )}
       </SectionHeader>
-      {tab === 'favorites' ? <FavoriteDiscussionFeed /> : <DiscussionFeed limit={PREVIEW_COUNT} />}
+      {tab === 'favorites' ? (
+        <DiscussionFeed
+          codes={favorites.map((f) => f.code)}
+          limit={FAVORITES_COUNT}
+          emptyMessage="관심 종목에 아직 토론글이 없습니다."
+        />
+      ) : (
+        <DiscussionFeed limit={PREVIEW_COUNT} />
+      )}
     </section>
   );
 }
