@@ -54,6 +54,16 @@
 - 문서 사이 링크는 상대 경로로 건다. 확인하지 못한 것은 '확인 못 함'이라고 쓴다.
 - Claude 메모리에만 남기지 않는다. 메모리는 그 머신에만 있다.
 
+## 클라우드 세션(claude.ai/code)
+
+2026-12-04부터 이 저장소를 클라우드에서도 다룬다. 규칙은 로컬과 같다. 다른 것만 적는다(자세히는 [작업 기록](docs/history/261204_클라우드-작업환경-작업기록.md)).
+
+- 시작 훅 `tool/cloud-setup.sh`가 커밋 작성자를 `tongk2000`의 이메일로 맞추고 `npm ci`를 돈다. push 전에 `git config user.email`을 한 번 더 본다.
+- **`claude/…` 브랜치를 만들지 말고 `main`에 커밋하고 push한다.** 로컬과 같다.
+- `gh`는 REST만 된다(`gh api …`). `gh pr`·`gh issue`는 GraphQL이라 403이다. 배포 확인은 `gh api repos/tongk2000/stock-web/deployments`.
+- `.env.local`과 ego-browser가 없다. 개발 서버는 환경의 환경변수(`NEXT_PUBLIC_*` 셋)로 돈다. 화면을 눈으로 확인하지 못했으면 보고에 '확인 못 함'으로 적는다.
+- 로컬의 Claude 메모리와 `settings.local.json`은 없다. 필요한 것은 저장소 문서에 있다.
+
 ## 검사와 커밋
 
 - 커밋 전에 `sh tool/check.sh`를 돌린다: 타입 검사(`tsc`), 린트(기준선보다 늘어난 오류만 실패), 단위 테스트(`vitest`), 수집 스크립트 문법, 색인 검사. 실패하면 커밋하지 않고 알린다. 빌드까지 보려면 `sh tool/check.sh build`.
