@@ -25,6 +25,8 @@
 - 다우·나스닥·S&P 500, 달러/원 환율
 - 지수 캔들 차트(일봉·주봉·월봉, 이동평균선)와 모든 페이지 머리의 지수 띠
 
+![홈: 시장 지수와 오늘의 랭킹](docs/images/home.png)
+
 ### 📊 차트
 - KOSPI·KOSDAQ 전 종목의 **일봉·주봉·월봉 캔들 차트**([Lightweight Charts](https://github.com/tradingview/lightweight-charts) v5)
 - 보조지표: 이동평균선(5·20·60·120), 볼린저밴드, 거래량, RSI, OBV, **공매도 비중**, **신용잔고율**
@@ -40,7 +42,7 @@
 - 시가총액·저PER·저PBR·고ROE, 유동물량 대비 거래량
 - KRX 업종별 섹터 랭킹, 토론이 뜨거운 종목
 
-![랭킹 허브](docs/images/rankings.png)
+![가치·시총 랭킹](docs/images/rankings.png)
 
 ### 💬 커뮤니티
 - 종목별 토론방, 댓글·대댓글, 좋아요·싫어요
