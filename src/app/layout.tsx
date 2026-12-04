@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import QueryProvider from "@/components/layout/query-provider";
 import { LeftNav } from "@/components/layout/LeftNav";
@@ -28,6 +28,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "주식 검색",
   description: "차트와 토론방을 한 곳에서",
+};
+
+// 화면 끝까지 그리고(viewport-fit=cover) 노치·홈 인디케이터만큼은 env(safe-area-inset-*)로 직접 띄운다.
+// 이 설정이 없으면 env() 값이 0이라 홈 화면에 추가한 앱에서 하단 바가 화면 끝에 붙는다
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -79,7 +87,7 @@ export default function RootLayout({
        * - 데스크탑: LeftNav 항상 노출, 계정은 AppHeader, BottomBar 숨김
        * - QueryProvider는 지수 띠(AppHeader)와 페이지가 같은 쿼리를 나눠 쓰도록 전체를 감싼다
        */}
-      <body className="flex min-h-full flex-col bg-background pb-16 sm:pb-0">
+      <body className="flex min-h-full flex-col bg-background pb-[var(--bottom-bar-height)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:pb-0">
         <ThemeProvider defaultTheme="system" storageKey={STORAGE_KEYS.THEME}>
           <AuthProvider>
           <FavoritesProvider>

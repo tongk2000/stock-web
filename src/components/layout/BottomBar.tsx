@@ -10,8 +10,9 @@
  *   - 스크롤 방향에 따라 자동 표시/숨김
  *   - 가상 키보드가 올라오면 바가 키보드 위로 이동 (visualViewport 기반)
  *
- * 높이는 h-16(64px) + iOS safe-area-inset-bottom.
- * 콘텐츠가 가리지 않도록 body/main에 동일한 크기의 bottom padding 필요.
+ * 높이는 위 여백 8px + 입력 줄 48px + 아래 여백(`--bottom-bar-pad`: 홈 인디케이터만큼, 없어도 16px).
+ * 합은 `globals.css`의 `--bottom-bar-height`이고 콘텐츠가 가리지 않도록 <body>가 같은 값을 아래 패딩으로 둔다.
+ * 2026-12-04까지는 입력 줄이 화면 아래 끝에 8px만 두고 붙어 있었다(실기기에서 답답해 보였다).
  */
 
 import { useEffect, useState } from 'react';
@@ -56,10 +57,11 @@ export default function BottomBar() {
       }
       style={{
         bottom: keyboardOffset,
-        paddingBottom: keyboardOffset === 0 ? 'env(safe-area-inset-bottom)' : 0,
+        // 키보드가 올라와 있으면 홈 인디케이터를 피할 필요가 없어 위와 같은 8px만 둔다
+        paddingBottom: keyboardOffset === 0 ? 'var(--bottom-bar-pad)' : '0.5rem',
       }}
     >
-      <div className="flex h-16 items-center gap-2 px-3">
+      <div className="mt-2 flex h-12 items-center gap-2 px-3">
         <div className="min-w-0 flex-1">
           <StockSearch />
         </div>

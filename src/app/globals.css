@@ -52,6 +52,10 @@
 }
 
 :root {
+  /* 모바일 하단 바: 아래 여백(홈 인디케이터가 있으면 그만큼, 없어도 16px)과 전체 높이(위 여백 8px + 입력 줄 48px + 아래 여백).
+     BottomBar와 <body>의 아래 패딩이 같이 쓴다 */
+  --bottom-bar-pad: max(1rem, env(safe-area-inset-bottom));
+  --bottom-bar-height: calc(3.5rem + var(--bottom-bar-pad));
   /* 캔버스는 아주 옅은 회색, 카드·사이드바·헤더는 흰색. 중립색은 파랑 쪽으로 살짝 기울였다 */
   --background: oklch(0.979 0.003 255);
   --foreground: oklch(0.21 0.02 262);

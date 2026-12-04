@@ -119,7 +119,7 @@ export default function StockSearch({ compact = false }: { compact?: boolean }) 
         className={cn(
           'w-full rounded-lg border pl-10 pr-10',
           compact ? 'border-transparent bg-muted' : 'border-input bg-background',
-          compact ? 'py-2' : 'py-3',
+          compact ? 'py-2' : 'py-2.5',
           'text-foreground placeholder:text-muted-foreground outline-none',
           'focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/25',
           compact ? 'text-sm' : 'text-base',

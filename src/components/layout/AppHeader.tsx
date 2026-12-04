@@ -44,9 +44,11 @@ export default function AppHeader() {
   return (
     <>
       {/* 모바일: 위 줄은 브랜드와 장 상태, 아래 줄은 가로로 미는 지수 띠.
-          한 줄에 같이 두면 폭이 모자라 지수 이름이 잘렸고(2026-12-04 실기기), 상태 표시줄에 바짝 붙어 보였다 */}
-      <div className="border-b border-border bg-card pt-[env(safe-area-inset-top)] sm:hidden">
-        <div className="flex h-14 items-center justify-between gap-3 px-3 pt-1.5">
+          한 줄에 같이 두면 폭이 모자라 지수 이름이 잘렸다(2026-12-04 실기기).
+          맨 위는 20px(+ 노치만큼) 비워 둔다: iOS는 상태 표시줄 아래로 화면 위쪽을 흐리게 덮어서
+          머리를 바로 붙이면 브랜드가 희미하게 보인다 */}
+      <div className="border-b border-border bg-card pt-[calc(env(safe-area-inset-top)+1.25rem)] sm:hidden">
+        <div className="flex h-12 items-center justify-between gap-3 px-3">
           <Brand />
           <MobileMarketStatus />
         </div>
