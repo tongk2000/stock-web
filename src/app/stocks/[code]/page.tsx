@@ -11,13 +11,18 @@
  *
  *   1. 종목 머리 (이름, 코드·시장은 보조 글자, 오른쪽 끝에 즐겨찾기 버튼)
  *   2. StockChartSection (차트 + 보조지표 + 메모)
- *   3. StockDetailTabs (기업정보 · 시세 · 토론방 · 뉴스 · 공시 · 수급현황)
+ *   3. StockSummaryPanel (투자 정보: 범위 막대, 컨센서스, 핵심 지표. 클라이언트에서 네이버 요약을 폴링)
+ *   4. StockDetailTabs (기업정보 · 재무 · 시세 · 토론방 · 뉴스 · 공시 · 리서치 · 수급현황)
+ *
+ * RecentStockTracker가 이 종목을 '최근 본 종목'에 기록한다(화면에는 없다).
  */
 
 import { createClient } from '@/lib/supabase/server';
 import StockChartSection from '@/components/stock/StockChartSection';
 import { FavoriteButton } from '@/components/stock/FavoriteButton';
 import StockDetailTabs from '@/components/stock/StockDetailTabs';
+import StockSummaryPanel from '@/components/stock/StockSummaryPanel';
+import RecentStockTracker from '@/components/stock/RecentStockTracker';
 import { PageShell } from '@/components/layout/PageShell';
 import { Card, EmptyState } from '@/components/ui/card';
 
@@ -88,6 +93,11 @@ export default async function StockPage({ params }: Props) {
       </header>
 
       <StockChartSection code={code} />
+
+      <StockSummaryPanel code={code} />
+
+      {/* 화면에는 없다. 이 종목을 '최근 본 종목'에 기록한다 */}
+      <RecentStockTracker code={stock.code} name={stock.name} />
 
       <StockDetailTabs stockCode={code} roomId={room?.id ?? null} />
     </PageShell>

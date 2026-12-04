@@ -5,7 +5,7 @@
  * stocks · v_latest_financials · 캔들 · Naver 보강 데이터를 합쳐 받아 렌더링합니다.
  *
  * 화면은 구역별 카드(기업개요 · 시세 · 주식·지분 · 실적·밸류에이션)에 '항목: 값' 행을 둡니다.
- * 카드 폭이 넓으면 행이 두 칸으로 나뉩니다(컨테이너 쿼리).
+ * 카드 폭이 넓으면 행이 두 칸으로 나뉩니다(컨테이너 쿼리). 맨 아래는 동일업종 비교(`PeerCompare`).
  *
  * 데이터가 비어 있는 셀은 '-'로 표시하고, 부분 응답(축소 select 폴백)도 그대로 표시할 수 있도록
  * 모든 필드를 nullable로 받습니다. 페이지 자체가 SEO 색인 대상이 아니므로 SSR 없이 클라이언트에서 fetch.
@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Card, SectionHeader } from '@/components/ui/card';
 import TabStatus from '@/components/stock/TabStatus';
+import PeerCompare from '@/components/stock/PeerCompare';
 
 interface CompanyInfoData {
   // stocks
@@ -232,6 +233,8 @@ export default function CompanyInfoSection({ stockCode }: { stockCode: string })
       </div>
 
       <InfoGroup title="실적·밸류에이션" rows={valuationRows} />
+
+      <PeerCompare code={stockCode} />
     </div>
   );
 }

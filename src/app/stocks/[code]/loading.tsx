@@ -1,12 +1,13 @@
 /**
  * 종목 상세 페이지 로딩 스켈레톤 (Next.js Suspense 자동 연동)
  *
- * 실제 화면과 같은 틀: 종목 머리 → 현재가 줄 → 차트 카드(도구 줄 + 차트 자리) → 탭 줄.
+ * 실제 화면과 같은 틀: 종목 머리 → 현재가 줄 → 차트 카드(도구 줄 + 차트 자리) → 투자 정보 카드 → 탭 줄.
  * 차트 자리 높이는 `CandleChart` 래퍼(`h-[450px] md:h-[590px]`)와 맞춘다.
  */
 
 import { PageShell } from '@/components/layout/PageShell';
 import { Card } from '@/components/ui/card';
+import { StockSummarySkeleton } from '@/components/stock/StockSummaryPanel';
 
 export default function StockLoading() {
   return (
@@ -37,9 +38,12 @@ export default function StockLoading() {
           <div className="h-[450px] w-full animate-pulse rounded-lg bg-muted md:h-[590px]" />
         </Card>
 
+        {/* 투자 정보 카드 */}
+        <StockSummarySkeleton />
+
         {/* 탭 줄 */}
         <div className="mt-8 flex gap-4 border-b border-border pb-2.5">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <div key={i} className="h-4 w-12 animate-pulse rounded-md bg-muted" />
           ))}
         </div>

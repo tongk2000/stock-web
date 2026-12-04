@@ -6,8 +6,9 @@
  *
  * roomId가 없으면 토론방 탭은 안내 문구만 표시합니다 (공식 토론방 미생성 종목).
  *
- * 탭 줄은 밑줄 탭(선택은 `border-primary` + 굵게). 모바일은 여섯 칸을 고르게 나누고,
- * 넘치면 오른쪽에 캔버스색 흐림을 깐다. 본문은 각 탭 컴포넌트가 Card로 그린다.
+ * 탭 줄은 밑줄 탭(선택은 `border-primary` + 굵게). 여덟 탭이라 모바일은 탭이 내용 폭만큼
+ * 놓이고 가로로 밀린다. 오른쪽에 더 있으면 캔버스색 흐림을 깔고, 누른 탭이 화면 밖이면 보이게 스크롤한다.
+ * 본문은 각 탭 컴포넌트가 Card로 그린다.
  */
 
 'use client';
@@ -18,18 +19,22 @@ import { Card, EmptyState } from '@/components/ui/card';
 import DiscussionSection from '@/components/discussion/DiscussionSection';
 import CompanyInfoSection from '@/components/stock/CompanyInfoSection';
 import DisclosureSection from '@/components/stock/DisclosureSection';
+import FinanceSection from '@/components/stock/FinanceSection';
 import FlowSection from '@/components/stock/FlowSection';
 import NewsSection from '@/components/stock/NewsSection';
 import QuoteSection from '@/components/stock/QuoteSection';
+import ResearchSection from '@/components/stock/ResearchSection';
 
-type TabId = 'info' | 'quote' | 'discussion' | 'news' | 'disclosure' | 'flow';
+type TabId = 'info' | 'finance' | 'quote' | 'discussion' | 'news' | 'disclosure' | 'research' | 'flow';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'info', label: '기업정보' },
+  { id: 'finance', label: '재무' },
   { id: 'quote', label: '시세' },
   { id: 'discussion', label: '토론방' },
   { id: 'news', label: '뉴스' },
   { id: 'disclosure', label: '공시' },
+  { id: 'research', label: '리서치' },
   { id: 'flow', label: '수급현황' },
 ];
 
@@ -65,11 +70,15 @@ export default function StockDetailTabs({ stockCode, roomId }: Props) {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActive(tab.id)}
+              onClick={(e) => {
+                setActive(tab.id);
+                // 가로로 밀리는 탭 줄에서 반쯤 가린 탭을 눌렀을 때 보이는 위치로 옮긴다
+                e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+              }}
               aria-pressed={active === tab.id}
               className={cn(
-                // 모바일은 칸을 고르게 나눠 390px 폭에 여섯 탭이 다 들어가게 한다
-                'flex-1 shrink-0 whitespace-nowrap border-b-2 px-2 py-2.5 text-sm transition-colors sm:flex-none sm:px-3.5',
+                // 모바일은 내용 폭만큼 놓고 가로로 민다(여덟 탭은 390px에 다 안 들어간다)
+                'flex-none whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors sm:px-3.5',
                 active === tab.id
                   ? 'border-primary font-semibold text-foreground'
                   : 'border-transparent font-medium text-muted-foreground hover:text-foreground',
@@ -98,6 +107,10 @@ export default function StockDetailTabs({ stockCode, roomId }: Props) {
           )
         ) : active === 'quote' ? (
           <QuoteSection stockCode={stockCode} />
+        ) : active === 'finance' ? (
+          <FinanceSection stockCode={stockCode} />
+        ) : active === 'research' ? (
+          <ResearchSection stockCode={stockCode} />
         ) : active === 'news' ? (
           <NewsSection stockCode={stockCode} />
         ) : active === 'disclosure' ? (

@@ -1,9 +1,11 @@
 /**
  * QuoteSection
  *
- * 종목 상세의 "시세" 탭 본문입니다. `/api/stocks/[code]/quote`의 최근 20영업일
- * 일별 시세(종가/전일비/등락률/시가/고가/저가/거래량)를 카드 한 장 안의 표로 보여줍니다.
- * 좁은 화면에서는 표가 카드 안에서 가로로 스크롤됩니다.
+ * 종목 상세의 "시세" 탭 본문입니다. 호가 카드(`OrderBook`)와 일별 시세 표를 놓습니다.
+ * 칸이 넓으면(@4xl) 왼쪽에 좁은 호가, 오른쪽에 일별 시세, 좁으면 호가가 위·일별 시세가 아래.
+ *
+ * 일별 시세는 `/api/stocks/[code]/quote`의 최근 20영업일(종가/전일비/등락률/시가/고가/저가/거래량)을
+ * 카드 한 장 안의 표로 보여줍니다. 좁은 칸에서는 표가 카드 안에서 가로로 스크롤됩니다.
  */
 
 'use client';
@@ -11,7 +13,8 @@
 import { cn } from '@/lib/utils';
 import { useStockTabData } from '@/hooks/useStockTabData';
 import TabStatus, { signed, toneClass } from '@/components/stock/TabStatus';
-import { Card } from '@/components/ui/card';
+import { Card, SectionHeader } from '@/components/ui/card';
+import OrderBook from '@/components/stock/OrderBook';
 
 // 표 칸 공통 모양. 숫자 칸은 오른쪽 정렬(첫 칸만 왼쪽), 양 끝 칸은 카드 안쪽 여백에 맞춘다
 const TH = 'px-3 py-2 text-right font-medium whitespace-nowrap first:pl-4 last:pr-4';
@@ -29,6 +32,23 @@ interface QuoteRow {
 }
 
 export default function QuoteSection({ stockCode }: { stockCode: string }) {
+  return (
+    <div className="@container">
+      <div className="grid gap-6 @4xl:grid-cols-[20rem_minmax(0,1fr)] @4xl:items-start">
+        <OrderBook code={stockCode} />
+        <section className="min-w-0">
+          <SectionHeader title="일별 시세">
+            <span className="text-xs text-muted-foreground">최근 20영업일</span>
+          </SectionHeader>
+          <DailyQuotes stockCode={stockCode} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** 일별 시세 표(최근 20영업일) */
+function DailyQuotes({ stockCode }: { stockCode: string }) {
   const { data, loading, error } = useStockTabData<QuoteRow>(`/api/stocks/${stockCode}/quote`);
 
   if (loading) return <TabStatus text="불러오는 중..." />;
