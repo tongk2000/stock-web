@@ -5,21 +5,28 @@
  * 서버 컴포넌트에서 import해 그대로 렌더링할 수 있도록 'use client' 없이 작성됩니다.
  *
  * 컬럼 구성:
- *   #순위 | 종목명(코드/시장) | 메트릭(우측, tabular-nums) | 보조 지표들...
+ *   순위 | 종목명(코드·시장) | 보조 지표들... | 메트릭(우측)
+ *
+ * 폭에 따라 모양이 바뀝니다(컨테이너 쿼리, 표가 놓인 칸의 폭 기준):
+ *   - 넓은 칸(@2xl, 42rem 이상): 보조 지표가 각자 열이 된다
+ *   - 좁은 칸(모바일, 홈·허브의 반쪽 칸): 보조 지표가 종목명 아래 한 줄로 내려간다
  *
  * 행 클릭 시 `/stocks/[code]`로 이동.
  */
 
 import Link from 'next/link';
+import { Card, EmptyState } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+
+type Tone = 'up' | 'down' | 'neutral';
 
 export type RankingTableRow = {
   code: string;
   name: string;
   market: 'KOSPI' | 'KOSDAQ';
   metric: string;                 // 포맷팅된 메트릭 문자열 (예: "+12.34%", "1.23조")
-  metricTone?: 'up' | 'down' | 'neutral';
-  secondary?: { label: string; value: string; tone?: 'up' | 'down' | 'neutral' }[];
+  metricTone?: Tone;
+  secondary?: { label: string; value: string; tone?: Tone }[];
 };
 
 interface Props {
@@ -28,6 +35,19 @@ interface Props {
   emptyMessage?: string;
 }
 
+const MARKET_LABEL: Record<RankingTableRow['market'], string> = {
+  KOSPI: '코스피',
+  KOSDAQ: '코스닥',
+};
+
+function toneText(tone: Tone | undefined, neutral: string): string {
+  return tone === 'up' ? 'text-up' : tone === 'down' ? 'text-down' : neutral;
+}
+
+// 좁을 때는 순위·종목·메트릭 세 칸, 넓을 때는 --ranking-cols(보조 열 포함)
+const ROW_GRID =
+  'grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 @2xl:[grid-template-columns:var(--ranking-cols)] @2xl:gap-x-4';
+
 export default function RankingTable({
   rows,
   metricHeader,
@@ -35,85 +55,109 @@ export default function RankingTable({
 }: Props) {
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border border-border bg-card/50 px-4 py-10 text-center text-sm text-muted-foreground">
-        {emptyMessage}
-      </p>
+      <Card>
+        <EmptyState>{emptyMessage}</EmptyState>
+      </Card>
     );
   }
 
+  // 보조 열 머리는 첫 행의 라벨을 따른다(한 표 안에서는 행마다 같은 순서로 온다)
+  const labels = (rows[0].secondary ?? []).map((s) => s.label);
+  const gridStyle = {
+    '--ranking-cols': `1.75rem minmax(0,1fr) ${labels.map(() => '6.5rem').join(' ')} 7rem`,
+  } as React.CSSProperties;
+
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card/50">
-      <div className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-b border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-muted-foreground">
-        <span>#</span>
-        <span>종목</span>
-        <span className="text-right">{metricHeader}</span>
-      </div>
+    <div className="@container">
+      <Card className="overflow-hidden">
+        <div
+          className={cn(
+            ROW_GRID,
+            'border-b border-border bg-muted/50 py-2 text-xs font-medium text-muted-foreground',
+          )}
+          style={gridStyle}
+        >
+          <span className="text-center">#</span>
+          <span>종목</span>
+          {labels.map((label) => (
+            <span key={label} className="hidden text-right @2xl:block">
+              {label}
+            </span>
+          ))}
+          <span className="text-right">{metricHeader}</span>
+        </div>
 
-      <ul>
-        {rows.map((row, idx) => (
-          <li key={row.code}>
-            <Link
-              href={`/stocks/${row.code}`}
-              className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 transition-colors last:border-b-0 hover:bg-accent/50"
-            >
-              <span className="text-sm font-semibold tabular-nums text-muted-foreground">
-                {idx + 1}
-              </span>
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {row.name}
-                  </span>
-                  <span
-                    className={cn(
-                      'shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold',
-                      row.market === 'KOSPI'
-                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-                    )}
-                  >
-                    {row.market}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
-                    {row.code}
-                  </span>
-                </div>
-                {row.secondary && row.secondary.length > 0 && (
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
-                    {row.secondary.map((s) => (
-                      <span key={s.label}>
-                        <span className="opacity-70">{s.label} </span>
-                        <span
-                          className={cn(
-                            'tabular-nums',
-                            s.tone === 'up' && 'text-red-500',
-                            s.tone === 'down' && 'text-blue-500',
-                            (!s.tone || s.tone === 'neutral') && 'text-foreground/80',
-                          )}
-                        >
-                          {s.value}
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <span
-                className={cn(
-                  'shrink-0 text-right text-sm font-semibold tabular-nums',
-                  row.metricTone === 'up' && 'text-red-500',
-                  row.metricTone === 'down' && 'text-blue-500',
-                  (!row.metricTone || row.metricTone === 'neutral') && 'text-foreground',
-                )}
+        <ul className="divide-y divide-border/70">
+          {rows.map((row, idx) => (
+            <li key={row.code}>
+              <Link
+                href={`/stocks/${row.code}`}
+                className={cn(ROW_GRID, 'py-2.5 transition-colors hover:bg-accent/60')}
+                style={gridStyle}
               >
-                {row.metric}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span
+                  className={cn(
+                    'text-center text-sm tabular-nums',
+                    idx < 3 ? 'font-bold text-primary' : 'font-medium text-muted-foreground',
+                  )}
+                >
+                  {idx + 1}
+                </span>
+
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {row.name}
+                    </span>
+                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                      {row.code}
+                    </span>
+                    <span className="hidden shrink-0 text-[11px] text-muted-foreground/70 @md:inline">
+                      {MARKET_LABEL[row.market] ?? row.market}
+                    </span>
+                  </div>
+                  {row.secondary && row.secondary.length > 0 && (
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-muted-foreground @2xl:hidden">
+                      {row.secondary.map((s) => (
+                        <span key={s.label}>
+                          {s.label}{' '}
+                          <span className={cn('tabular-nums', toneText(s.tone, 'text-foreground/80'))}>
+                            {s.value}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {labels.map((label) => {
+                  const s = row.secondary?.find((x) => x.label === label);
+                  return (
+                    <span
+                      key={label}
+                      className={cn(
+                        'hidden text-right text-sm tabular-nums @2xl:block',
+                        toneText(s?.tone, 'text-foreground/80'),
+                      )}
+                    >
+                      {s?.value ?? '-'}
+                    </span>
+                  );
+                })}
+
+                <span
+                  className={cn(
+                    'text-right text-sm font-semibold tabular-nums',
+                    toneText(row.metricTone, 'text-foreground'),
+                  )}
+                >
+                  {row.metric}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </div>
   );
 }

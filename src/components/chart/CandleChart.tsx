@@ -97,9 +97,10 @@ const MA_SOLID: Record<number, string> = {
   5: '#d97706', 20: '#2563eb', 60: '#dc2626', 120: '#16a34a',
 };
 
+// 글자·격자·테두리는 globals.css 토큰(--muted-foreground, --muted, --border)을 카드 면(흰색 / 다크 --card)에 얹은 색에 맞춘다
 const CHART_COLORS = {
-  dark:  { text: '#a1a1aa', grid: '#27272a', border: '#333338', volUp: '#ef4444', volDown: '#3b82f6' },
-  light: { text: '#52525b', grid: '#f4f4f5', border: '#e4e4e7', volUp: '#ef4444', volDown: '#3b82f6' },
+  dark:  { text: '#999fa7', grid: '#1f2226', border: '#2b2e33', volUp: '#ef4444', volDown: '#3b82f6' },
+  light: { text: '#60676f', grid: '#f0f2f4', border: '#e1e4e8', volUp: '#ef4444', volDown: '#3b82f6' },
 };
 
 const DEFAULT_SUB_H = 100; // 서브 패널 기본 높이
@@ -264,7 +265,8 @@ export default function CandleChart({
       localization: {
         priceFormatter: (price: number) => {
           const a = Math.abs(price);
-          if (isMobile && a >= 1000) {
+          // 모바일은 축 폭을 아끼려고 줄여 쓴다. 1만 미만(지수, 저가주)은 줄이면 눈금이 같은 글자가 되니 그대로 둔다
+          if (isMobile && a >= 10000) {
             if (a >= 1000000) return (price / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
             return (price / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
           }
@@ -578,7 +580,8 @@ export default function CandleChart({
         // 긴 메모는 말줄임 처리
         const preview = memo.length > 60 ? memo.slice(0, 60) + '…' : memo;
         html += `<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(167,139,250,0.3);font-size:10px;color:#a78bfa;line-height:1.5;word-break:break-all">✎&nbsp;${preview}</div>`;
-      } else {
+      } else if (onDateClickRef.current) {
+        // 메모를 받지 않는 차트(지수)에는 안내를 띄우지 않는다
         html += `<div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(128,128,128,0.12);font-size:10px;opacity:0.3">✎ 클릭하면 메모 추가</div>`;
       }
 
@@ -796,7 +799,7 @@ export default function CandleChart({
       <div
         ref={tooltipRef}
         style={{ display: 'none' }}
-        className="pointer-events-none absolute z-10 rounded-lg border border-border bg-card/30 px-2.5 py-2 text-foreground shadow-md backdrop-blur-sm"
+        className="pointer-events-none absolute z-10 rounded-lg border border-border bg-card/85 px-2.5 py-2 text-foreground shadow-md backdrop-blur-sm"
       />
     </div>
   );

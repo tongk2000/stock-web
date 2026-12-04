@@ -1,7 +1,7 @@
 /**
  * 동적 sitemap.xml
  *
- * - 정적 경로(홈·토론방)
+ * - 정적 경로(홈·토론방·지수)
  * - 종목 상세: stocks 전체
  * - 토론 상세: 좋아요 또는 댓글이 ENGAGEMENT_THRESHOLD 이상인 글만 포함
  *   (저품질/스팸 글이 색인되어 도메인 평판이 내려가지 않도록)
@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'hourly',
       priority: 0.8,
     },
+    { url: `${SITE_URL}/indices`, lastModified: now, changeFrequency: 'hourly', priority: 0.8 },
   ];
 
   for (const s of (stocks ?? []) as { code: string; updated_at: string | null }[]) {

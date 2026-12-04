@@ -20,7 +20,7 @@ export default function RankingTabs<T extends string>({
   tabs,
 }: Props<T>) {
   return (
-    <div className="mb-4 flex flex-wrap gap-1.5">
+    <div className="mb-3 flex flex-wrap gap-1.5">
       {tabs.map((t) => {
         const active = t.value === current;
         return (
@@ -28,10 +28,10 @@ export default function RankingTabs<T extends string>({
             key={t.value}
             href={`${basePath}?tab=${t.value}`}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+              'rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
               active
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-card/50 text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
             )}
           >
             {t.label}

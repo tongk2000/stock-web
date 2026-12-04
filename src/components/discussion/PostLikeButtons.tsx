@@ -4,6 +4,7 @@
  * PostLikeButtons
  *
  * 토론글 상세 페이지용 좋아요·싫어요·댓글수 표시 + 상호작용 버튼.
+ * - 보조 버튼 모양 둘(좋아요/싫어요) + 댓글 수. 눌린 좋아요는 `primary`, 눌린 싫어요는 `foreground` 색.
  * - 서버에서 받은 초기 카운트를 시작 값으로 쓰고, 클릭 시 optimistic 업데이트.
  * - 본인 글은 좋아요/싫어요 비활성화.
  * - posts 테이블 UPDATE 실시간 구독으로 다른 사용자의 투표를 반영.
@@ -127,22 +128,22 @@ export default function PostLikeButtons({
   }, [user, isMyPost, liked, disliked, postId]);
 
   return (
-    <div className="mt-4 flex items-center gap-2 border-t border-border pt-3">
+    <div className="flex items-center gap-2">
       <button
         onClick={handleLike}
         disabled={!user || isMyPost}
         title={isMyPost ? '본인 글에는 좋아요를 누를 수 없습니다' : undefined}
         className={cn(
-          'flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
+          'flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
           liked
-            ? 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30'
+            ? 'border-primary/30 bg-primary/10 text-primary'
             : isMyPost
-              ? 'cursor-not-allowed text-muted-foreground/40'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
+              ? 'cursor-not-allowed border-border bg-card text-muted-foreground/40'
+              : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
         )}
       >
-        <ThumbsUp size={12} />
-        <span>{likes}</span>
+        <ThumbsUp size={14} />
+        <span className="tabular-nums">{likes}</span>
       </button>
 
       <button
@@ -150,21 +151,21 @@ export default function PostLikeButtons({
         disabled={!user || isMyPost}
         title={isMyPost ? '본인 글에는 싫어요를 누를 수 없습니다' : undefined}
         className={cn(
-          'flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
+          'flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors',
           disliked
-            ? 'bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/30'
+            ? 'border-foreground/30 bg-accent text-foreground'
             : isMyPost
-              ? 'cursor-not-allowed text-muted-foreground/40'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
+              ? 'cursor-not-allowed border-border bg-card text-muted-foreground/40'
+              : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
         )}
       >
-        <ThumbsDown size={12} />
-        <span>{dislikes}</span>
+        <ThumbsDown size={14} />
+        <span className="tabular-nums">{dislikes}</span>
       </button>
 
-      <div className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-muted-foreground">
-        <MessageSquare size={12} />
-        <span>{comments}</span>
+      <div className="ml-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <MessageSquare size={14} />
+        <span className="tabular-nums">{comments}</span>
       </div>
     </div>
   );

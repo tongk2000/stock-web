@@ -1,17 +1,18 @@
 /**
  * 랭킹 허브 (서버 컴포넌트)
  *
- * 4개 대표 랭킹의 미리보기를 카드 형태로 보여줍니다.
+ * 4개 대표 랭킹의 미리보기를 구역별로 보여줍니다(홈의 랭킹 미리보기와 같은 모양).
  *   - 거래대금 TOP
  *   - 등락률 TOP (상승)
  *   - 토론 핫 종목
  *   - 시가총액 TOP
  *
- * 각 카드 헤더의 링크로 상세 페이지로 이동합니다.
+ * 각 구역 제목 오른쪽의 '더 보기' 링크로 상세 페이지로 이동합니다.
+ * 2열 배치는 lg부터(사이드바가 폭을 차지해 sm에서는 칸이 좁다).
  */
 
-import Link from 'next/link';
-import { ArrowRight, BarChart3, Flame, MessageSquareText, TrendingUp } from 'lucide-react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { SectionHeader } from '@/components/ui/card';
 import RankingTable from '@/components/stock/RankingTable';
 import {
   getMoversRanking,
@@ -34,73 +35,53 @@ export default async function RankingsHubPage() {
   ]);
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="mb-6 text-2xl font-bold text-foreground">랭킹</h1>
+    <PageShell>
+      <PageHeader title="랭킹" />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <HubCard
-            href="/rankings/volume"
-            title="거래대금 TOP"
-            icon={BarChart3}
-            metricHeader="거래대금"
-            rows={volume}
-          />
-          <HubCard
-            href="/rankings/movers"
-            title="등락률 TOP"
-            icon={TrendingUp}
-            metricHeader="등락률"
-            rows={gainers}
-          />
-          <HubCard
-            href="/rankings/trending"
-            title="토론 핫 종목"
-            icon={Flame}
-            metricHeader={`최근 ${RANKING.TRENDING_WINDOW_HOURS}h 글`}
-            rows={trending}
-          />
-          <HubCard
-            href="/rankings/valuation"
-            title="시가총액 TOP"
-            icon={MessageSquareText}
-            metricHeader="시총"
-            rows={marketCap}
-          />
-        </div>
+      <div className="grid gap-x-4 gap-y-8 lg:grid-cols-2">
+        <HubCard
+          href="/rankings/volume"
+          title="거래대금 TOP"
+          metricHeader="거래대금"
+          rows={volume}
+        />
+        <HubCard
+          href="/rankings/movers"
+          title="등락률 TOP"
+          metricHeader="등락률"
+          rows={gainers}
+        />
+        <HubCard
+          href="/rankings/trending"
+          title="토론 핫 종목"
+          metricHeader={`최근 ${RANKING.TRENDING_WINDOW_HOURS}h 글`}
+          rows={trending}
+        />
+        <HubCard
+          href="/rankings/valuation"
+          title="시가총액 TOP"
+          metricHeader="시총"
+          rows={marketCap}
+        />
       </div>
-    </main>
+    </PageShell>
   );
 }
 
 function HubCard({
   href,
   title,
-  icon: Icon,
   metricHeader,
   rows,
 }: {
   href: string;
   title: string;
-  icon: React.ComponentType<{ className?: string }>;
   metricHeader: string;
   rows: Awaited<ReturnType<typeof getVolumeRanking>>;
 }) {
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Icon className="size-4 text-muted-foreground" />
-          {title}
-        </h2>
-        <Link
-          href={href}
-          className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <span>전체 보기</span>
-          <ArrowRight size={12} />
-        </Link>
-      </div>
+      <SectionHeader title={title} href={href} />
       <RankingTable rows={rows} metricHeader={metricHeader} />
     </section>
   );

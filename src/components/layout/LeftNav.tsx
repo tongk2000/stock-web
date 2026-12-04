@@ -3,25 +3,24 @@
 /**
  * LeftNav
  *
- * 왼쪽 사이드바 내비게이션입니다.
+ * 왼쪽 사이드바 내비게이션입니다(메뉴 · 즐겨찾기 · 테마).
  *
- * - 데스크탑: 항상 표시 (sticky, top-14 = AppHeader 높이만큼 내려옴)
- * - 모바일: 기본 숨김, AppHeader 햄버거 버튼으로 열기/닫기
- *           열림 상태는 SidebarContext에서 관리 (AppHeader와 공유)
+ * - 데스크톱: 항상 표시 (sticky, top-14 = AppHeader 높이만큼 내려옴). 계정은 AppHeader에 있다
+ * - 모바일: 기본 숨김, BottomBar 메뉴 버튼으로 여는 드로어. 드로어 머리에 브랜드, 그 아래 계정
+ *           열림 상태는 SidebarContext에서 관리 (BottomBar와 공유)
  */
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Home,
-  TrendingUp,
+  LineChart,
+  Trophy,
   MessageSquare,
   X,
   Monitor,
   Sun,
   Moon,
-  Star,
-  ChevronDown,
   LogIn,
   LogOut,
   User,
@@ -32,23 +31,22 @@ import { useTheme } from '@/components/theme-provider';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { useScrollAtTop } from '@/hooks/useScrollAtTop';
+import { Brand } from '@/components/layout/AppHeader';
 
-type NavItem =
-  | { href: string; label: string; icon: LucideIcon; children?: never }
-  | {
-      href: string;            // 부모 자체도 클릭 시 이동할 대표 경로
-      label: string;
-      icon: LucideIcon;
-      children: { href: string; label: string }[];
-    };
+type NavItem = {
+  href: string;            // 부모 자체도 클릭 시 이동할 대표 경로
+  label: string;
+  icon: LucideIcon;
+  children?: { href: string; label: string }[];
+};
 
 const navItems: NavItem[] = [
   { href: '/', label: '홈', icon: Home },
+  { href: '/indices', label: '지수', icon: LineChart },
   {
     href: '/rankings',
     label: '랭킹',
-    icon: TrendingUp,
+    icon: Trophy,
     children: [
       { href: '/rankings/volume', label: '거래량' },
       { href: '/rankings/float-volume', label: '유동물량 대비' },
@@ -67,13 +65,14 @@ const themeOptions = [
   { value: 'dark' as const, label: '다크', icon: Moon },
 ];
 
+const sectionLabel = 'px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground';
+
 export function LeftNav() {
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
   const { favorites, removeFavorite } = useFavorites();
   const { isOpen, close } = useSidebar();
   const { user, nickname, loading, signInWithGoogle, signOut } = useAuth();
-  const isAtTop = useScrollAtTop();
 
   return (
     <>
@@ -89,226 +88,190 @@ export function LeftNav() {
       <aside
         className={cn(
           // 모바일: 오른쪽에서 슬라이드 인 / 데스크톱: 왼쪽 고정 사이드바
-          'fixed top-0 right-0 sm:right-auto sm:left-0 h-full z-50 w-64 flex flex-col bg-sidebar border-l border-sidebar-border sm:border-l-0 sm:border-r',
-          // 데스크탑: sticky, 헤더 표시 시 top-14, 헤더 숨김 시 top-0
-          isAtTop
-            ? 'sm:sticky sm:top-14 sm:h-[calc(100vh-3.5rem)] sm:z-auto'
-            : 'sm:sticky sm:top-0 sm:h-screen sm:z-auto',
+          'fixed top-0 right-0 z-50 flex h-full w-64 flex-col border-l border-sidebar-border bg-sidebar',
+          'sm:sticky sm:top-14 sm:right-auto sm:z-auto sm:h-[calc(100vh-3.5rem)] sm:w-60 sm:shrink-0 sm:border-l-0 sm:border-r',
           'transition-transform duration-300 ease-in-out',
           isOpen ? 'translate-x-0' : 'translate-x-full sm:translate-x-0',
         )}
       >
-        {/* 모바일 사이드바 헤더 (로고 + 닫기 버튼) */}
-        <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border shrink-0 sm:hidden">
-          <Link
-            href="/"
-            onClick={close}
-            className="flex items-center gap-2 font-bold text-sidebar-foreground hover:text-sidebar-foreground/80 transition-colors"
-          >
-            <TrendingUp className="size-5 text-sidebar-primary" />
-            <span className="text-lg">주식 앱</span>
-          </Link>
+        {/* 모바일 드로어 머리 (브랜드 + 닫기) */}
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4 sm:hidden">
+          <Brand onClick={close} />
           <button
             onClick={close}
-            className="h-8 w-8 flex items-center justify-center rounded-md hover:bg-sidebar-accent text-sidebar-foreground transition-colors"
+            className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
             aria-label="메뉴 닫기"
           >
-            <X className="size-4" />
+            <X className="size-5" />
           </button>
         </div>
 
         {/* 스크롤 영역 */}
-        <div className="flex-1 overflow-y-auto flex flex-col">
-          {/* 계정 섹션 */}
+        <div className="flex flex-1 flex-col overflow-y-auto">
+          {/* 계정 (모바일 드로어에서만. 데스크톱은 헤더에 있다) */}
           {!loading && (
-            <div className="p-2 pt-3">
+            <div className="border-b border-sidebar-border p-3 sm:hidden">
               {user ? (
-                <div className="flex items-center gap-2 px-2 py-2 rounded-lg bg-sidebar-accent/40">
+                <div className="flex items-center gap-2.5">
                   {user.user_metadata?.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={user.user_metadata.avatar_url}
-                      alt="프로필"
-                      className="h-9 w-9 rounded-full object-cover shrink-0"
+                      alt=""
+                      className="size-9 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sidebar-border text-sidebar-foreground">
-                      <User size={16} />
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <User className="size-4" />
                     </div>
                   )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-sidebar-foreground">
-                      {nickname ?? user.email ?? '사용자'}
-                    </p>
-                    <p className="truncate text-xs text-sidebar-foreground/60">
-                      로그인됨
-                    </p>
-                  </div>
+                  <p className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground">
+                    {nickname ?? user.email ?? '사용자'}
+                  </p>
                   <button
                     onClick={() => {
                       signOut();
                       close();
                     }}
-                    className="shrink-0 h-8 w-8 flex items-center justify-center rounded-md text-sidebar-foreground/70 hover:bg-sidebar-border hover:text-sidebar-foreground transition-colors"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
                     aria-label="로그아웃"
                     title="로그아웃"
                   >
-                    <LogOut size={16} />
+                    <LogOut className="size-4" />
                   </button>
                 </div>
               ) : (
                 <button
                   onClick={() => signInWithGoogle()}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium bg-sidebar-primary text-sidebar-primary-foreground hover:opacity-90 transition-opacity"
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
-                  <LogIn size={16} />
+                  <LogIn className="size-4" />
                   로그인
                 </button>
               )}
             </div>
           )}
 
-          {/* 네비게이션 메뉴 */}
-          <nav className="p-2 pt-2">
+          {/* 메뉴 */}
+          <nav className="space-y-0.5 p-3">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive =
-                item.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(item.href);
+                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              // 하위 메뉴에 들어가 있으면 부모는 글자색만, 채움은 하위 항목이 갖는다
+              const isExact = pathname === item.href;
 
-              if (!item.children) {
-                return (
+              return (
+                <div key={item.href}>
                   <Link
-                    key={item.href}
                     href={item.href}
                     onClick={close}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                      'flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors sm:h-9',
+                      isActive && (isExact || !item.children)
+                        ? 'bg-primary/10 text-primary'
+                        : isActive
+                          ? 'text-primary hover:bg-sidebar-accent'
+                          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground',
                     )}
                   >
-                    <Icon className="size-4 shrink-0" />
+                    <Icon className="size-[18px] shrink-0" />
                     {item.label}
                   </Link>
-                );
-              }
 
-              // children 있음: 항상 펼쳐서 보여줌 (active 경로면 부모도 강조)
-              return (
-                <div key={item.href} className="mb-1">
-                  <Link
-                    href={item.href}
-                    onClick={close}
-                    className={cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" />
-                    <span className="flex-1">{item.label}</span>
-                    <ChevronDown className="size-3.5 opacity-60" />
-                  </Link>
-                  <div className="mt-0.5 ml-3 border-l border-sidebar-border pl-2">
-                    {item.children.map((child) => {
-                      const childActive = pathname === child.href;
-                      return (
-                        <Link
-                          key={child.href}
-                          href={child.href}
-                          onClick={close}
-                          className={cn(
-                            'flex items-center px-3 py-1.5 rounded-md text-xs font-medium transition-colors',
-                            childActive
-                              ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                              : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                          )}
-                        >
-                          {child.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
+                  {item.children && (
+                    <div className="my-0.5 ml-[1.3rem] space-y-0.5 border-l border-sidebar-border pl-2.5">
+                      {item.children.map((child) => {
+                        const childActive = pathname.startsWith(child.href);
+                        return (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            onClick={close}
+                            className={cn(
+                              'flex h-9 items-center rounded-md px-2.5 text-[13px] transition-colors sm:h-8',
+                              childActive
+                                ? 'bg-primary/10 font-semibold text-primary'
+                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                            )}
+                          >
+                            {child.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
           </nav>
 
-          {/* 즐겨찾기 섹션 */}
-          <div className="p-2 pt-2 mt-1">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 mb-1">
-              <Star className="size-3.5 text-amber-500" />
-              <span className="text-xs font-semibold text-sidebar-foreground/60 uppercase tracking-wider">
-                즐겨찾기
-              </span>
-            </div>
+          {/* 즐겨찾기 */}
+          <div className="border-t border-sidebar-border p-3">
+            <p className={sectionLabel}>즐겨찾기</p>
 
             {favorites.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-sidebar-foreground/40">
-                종목 페이지에서 별표를 눌러 추가하세요
+              <p className="px-3 py-1 text-xs leading-relaxed text-muted-foreground/80">
+                종목 페이지에서 별표를 누르면 여기에 모입니다.
               </p>
             ) : (
-              favorites.map((stock) => {
-                const isActive = pathname === `/stocks/${stock.code}`;
-                return (
-                  <div
-                    key={stock.code}
-                    className={cn(
-                      'group flex items-center gap-2 px-3 py-2 rounded-lg mb-0.5 transition-colors',
-                      isActive
-                        ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                    )}
-                  >
-                    <Link
-                      href={`/stocks/${stock.code}`}
-                      onClick={close}
-                      className="flex-1 flex items-center gap-2 min-w-0 text-sm"
-                    >
-                      <span className="truncate font-medium">{stock.name}</span>
-                      <span className="text-xs opacity-50 shrink-0">{stock.code}</span>
-                    </Link>
-                    <button
-                      onClick={() => removeFavorite(stock.code)}
+              <div className="space-y-0.5">
+                {favorites.map((stock) => {
+                  const isActive = pathname === `/stocks/${stock.code}`;
+                  return (
+                    <div
+                      key={stock.code}
                       className={cn(
-                        'shrink-0 opacity-0 group-hover:opacity-100 transition-opacity h-5 w-5 flex items-center justify-center rounded',
+                        'group flex h-9 items-center gap-1 rounded-lg pl-3 pr-1.5 transition-colors sm:h-8',
                         isActive
-                          ? 'hover:bg-white/20'
-                          : 'hover:bg-sidebar-border',
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground',
                       )}
-                      aria-label={`${stock.name} 즐겨찾기 해제`}
                     >
-                      <X className="size-3" />
-                    </button>
-                  </div>
-                );
-              })
+                      <Link
+                        href={`/stocks/${stock.code}`}
+                        onClick={close}
+                        className="flex h-full min-w-0 flex-1 items-center gap-2 text-[13px]"
+                      >
+                        <span className={cn('truncate', isActive ? 'font-semibold' : 'font-medium')}>
+                          {stock.name}
+                        </span>
+                        <span className="shrink-0 text-[11px] tabular-nums opacity-50">{stock.code}</span>
+                      </Link>
+                      <button
+                        onClick={() => removeFavorite(stock.code)}
+                        className="flex size-6 shrink-0 items-center justify-center rounded opacity-60 transition-opacity hover:bg-foreground/10 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-60 sm:group-hover:hover:opacity-100"
+                        aria-label={`${stock.name} 즐겨찾기 해제`}
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
 
-        {/* 하단 테마 설정 */}
-        <div className="p-3 border-t border-sidebar-border shrink-0">
-          <p className="text-xs text-sidebar-foreground/50 px-1 mb-2">테마</p>
-          <div className="flex gap-1">
+        {/* 테마 */}
+        <div className="flex shrink-0 items-center justify-between border-t border-sidebar-border px-4 py-2.5">
+          <span className="text-xs font-medium text-muted-foreground">테마</span>
+          <div className="flex gap-0.5 rounded-lg bg-muted p-0.5">
             {themeOptions.map(({ value, label, icon: Icon }) => (
               <button
                 key={value}
                 onClick={() => setTheme(value)}
                 className={cn(
-                  'flex-1 flex flex-col items-center gap-1 py-2 rounded-lg text-xs font-medium transition-colors',
+                  'flex h-7 w-9 items-center justify-center rounded-md transition-colors',
                   theme === value
-                    ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                    : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
                 aria-label={`${label} 테마`}
+                aria-pressed={theme === value}
+                title={label}
               >
                 <Icon className="size-3.5" />
-                {label}
               </button>
             ))}
           </div>

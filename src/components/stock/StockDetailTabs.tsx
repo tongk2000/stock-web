@@ -5,12 +5,16 @@
  * 기본 활성 탭은 '토론방' — 사용자가 종목에 들어왔을 때 가장 자주 보는 영역.
  *
  * roomId가 없으면 토론방 탭은 안내 문구만 표시합니다 (공식 토론방 미생성 종목).
+ *
+ * 탭 줄은 밑줄 탭(선택은 `border-primary` + 굵게). 모바일은 여섯 칸을 고르게 나누고,
+ * 넘치면 오른쪽에 캔버스색 흐림을 깐다. 본문은 각 탭 컴포넌트가 Card로 그린다.
  */
 
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Card, EmptyState } from '@/components/ui/card';
 import DiscussionSection from '@/components/discussion/DiscussionSection';
 import CompanyInfoSection from '@/components/stock/CompanyInfoSection';
 import DisclosureSection from '@/components/stock/DisclosureSection';
@@ -54,7 +58,7 @@ export default function StockDetailTabs({ stockCode, roomId }: Props) {
   }, []);
 
   return (
-    <section className="mt-6">
+    <section className="mt-8">
       <div className="relative border-b border-border">
         <div ref={scrollerRef} className="-mb-px flex overflow-x-auto scrollbar-none sm:gap-1">
           {TABS.map((tab) => (
@@ -62,12 +66,13 @@ export default function StockDetailTabs({ stockCode, roomId }: Props) {
               key={tab.id}
               type="button"
               onClick={() => setActive(tab.id)}
+              aria-pressed={active === tab.id}
               className={cn(
                 // 모바일은 칸을 고르게 나눠 390px 폭에 여섯 탭이 다 들어가게 한다
-                'flex-1 shrink-0 whitespace-nowrap border-b-2 px-2 py-2 text-sm font-medium transition-colors sm:flex-none sm:px-3',
+                'flex-1 shrink-0 whitespace-nowrap border-b-2 px-2 py-2.5 text-sm transition-colors sm:flex-none sm:px-3.5',
                 active === tab.id
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
+                  ? 'border-primary font-semibold text-foreground'
+                  : 'border-transparent font-medium text-muted-foreground hover:text-foreground',
               )}
             >
               {tab.label}
@@ -107,8 +112,8 @@ export default function StockDetailTabs({ stockCode, roomId }: Props) {
 
 function Placeholder({ text }: { text: string }) {
   return (
-    <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-dashed border-border bg-card text-sm text-muted-foreground">
-      {text}
-    </div>
+    <Card>
+      <EmptyState className="min-h-[240px]">{text}</EmptyState>
+    </Card>
   );
 }

@@ -7,15 +7,17 @@
  *   - 토론글: posts 테이블의 content 를 ILIKE 로 조회 (최대 LIMITS.SEARCH_POSTS, 최신순)
  *
  * 토론글이 상한에 도달하면 `/discussions?q=...`로 넘겨 무한 스크롤을 이용합니다.
+ *
+ * 틀은 `PageShell` + `PageHeader`. 종목은 카드 한 장 안의 행 목록, 토론글은 `PostList` + `PostCard`.
  */
 
 import Link from 'next/link';
-import { ThumbsUp } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { formatRelativeTime } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { LIMITS } from '@/lib/constants';
 import SearchForm from '@/components/search/SearchForm';
+import PostCard, { PostList } from '@/components/discussion/PostCard';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { Card, EmptyState, SectionHeader } from '@/components/ui/card';
 
 export const metadata = { title: '검색' };
 
@@ -39,15 +41,13 @@ export default async function SearchPage({
 
   if (!query) {
     return (
-      <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-        <div className="mx-auto max-w-2xl">
-          <h1 className="mb-6 text-2xl font-bold text-foreground">검색</h1>
-          <SearchForm defaultValue="" />
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            종목명, 종목코드, 또는 토론글 내용을 검색해보세요.
-          </p>
-        </div>
-      </main>
+      <PageShell>
+        <PageHeader title="검색" />
+        <SearchForm defaultValue="" />
+        <Card>
+          <EmptyState>종목명, 종목코드, 또는 토론글 내용을 검색해보세요.</EmptyState>
+        </Card>
+      </PageShell>
     );
   }
 
@@ -94,123 +94,87 @@ export default async function SearchPage({
   const hasMorePosts = posts.length === LIMITS.SEARCH_POSTS;
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="mb-6 text-2xl font-bold text-foreground">
-          검색
-          <span className="ml-2 text-base font-normal text-muted-foreground">
-            &quot;{query}&quot; 결과
-          </span>
-        </h1>
-
+    <PageShell className="space-y-8">
+      <div>
+        <PageHeader title="검색" description={<>&quot;{query}&quot; 결과</>} />
         <SearchForm defaultValue={query} />
-
-        <section className="mb-8">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-            종목
-            {stocks.length > 0 && (
-              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground">
-                {stocks.length}
-              </span>
-            )}
-          </h2>
-          {stocks.length === 0 ? (
-            <p className="rounded-xl border border-border bg-card/50 px-4 py-6 text-center text-sm text-muted-foreground">
-              일치하는 종목이 없습니다.
-            </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {stocks.map((s) => (
-                <li key={s.code}>
-                  <Link
-                    href={`/stocks/${s.code}`}
-                    className="flex items-center gap-3 rounded-xl border border-border bg-card/50 px-4 py-3 transition-colors hover:bg-accent/50"
-                  >
-                    <span className="font-medium text-foreground">{s.name}</span>
-                    <span className="text-sm text-muted-foreground">{s.code}</span>
-                    <span
-                      className={cn(
-                        'ml-auto rounded px-1.5 py-0.5 text-xs font-semibold',
-                        s.market === 'KOSPI'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-                          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-                      )}
-                    >
-                      {s.market}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section>
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-            토론글
-            {posts.length > 0 && (
-              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground">
-                {posts.length}
-                {hasMorePosts ? '+' : ''}
-              </span>
-            )}
-          </h2>
-          {posts.length === 0 ? (
-            <p className="rounded-xl border border-border bg-card/50 px-4 py-6 text-center text-sm text-muted-foreground">
-              일치하는 게시글이 없습니다.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {posts.map((post) => {
-                const profile = profileMap.get(post.user_id);
-                return (
-                  <Link
-                    key={post.id}
-                    href={`/discussions/${post.id}`}
-                    className="block rounded-xl border border-border bg-card/50 p-4 transition-colors hover:bg-accent/50"
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="shrink-0 rounded bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-                          {stockNameMap.get(post.stock_code) ?? post.stock_code}
-                        </span>
-                        <span className="truncate text-sm font-medium text-foreground">
-                          {profile?.nickname ?? '알 수 없음'}
-                        </span>
-                        {profile?.is_premium && (
-                          <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400 ring-1 ring-amber-500/30">
-                            PRO
-                          </span>
-                        )}
-                      </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {formatRelativeTime(post.created_at)}
-                      </span>
-                    </div>
-                    <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-foreground">
-                      {post.content}
-                    </p>
-                    {post.like_count > 0 && (
-                      <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                        <ThumbsUp size={11} />
-                        <span>{post.like_count}</span>
-                      </div>
-                    )}
-                  </Link>
-                );
-              })}
-              {hasMorePosts && (
-                <Link
-                  href={`/discussions?q=${encodeURIComponent(query)}`}
-                  className="block rounded-xl border border-border bg-card/50 px-4 py-3 text-center text-sm text-muted-foreground transition-colors hover:bg-accent/50"
-                >
-                  더 많은 토론글 보기 →
-                </Link>
-              )}
-            </div>
-          )}
-        </section>
       </div>
-    </main>
+
+      <section>
+        <SectionHeader
+          title={
+            <>
+              종목
+              {stocks.length > 0 && (
+                <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">
+                  {stocks.length}
+                </span>
+              )}
+            </>
+          }
+        />
+        {stocks.length === 0 ? (
+          <Card>
+            <EmptyState>일치하는 종목이 없습니다.</EmptyState>
+          </Card>
+        ) : (
+          <Card className="divide-y divide-border/70 overflow-hidden">
+            {stocks.map((s) => (
+              <Link
+                key={s.code}
+                href={`/stocks/${s.code}`}
+                className="flex items-center gap-2 px-4 py-3 transition-colors hover:bg-accent/60"
+              >
+                <span className="truncate text-sm font-medium text-foreground">{s.name}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{s.code}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                  {s.market === 'KOSPI' ? '코스피' : '코스닥'}
+                </span>
+              </Link>
+            ))}
+          </Card>
+        )}
+      </section>
+
+      <section>
+        <SectionHeader
+          title={
+            <>
+              토론글
+              {posts.length > 0 && (
+                <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">
+                  {posts.length}
+                  {hasMorePosts ? '+' : ''}
+                </span>
+              )}
+            </>
+          }
+        />
+        {posts.length === 0 ? (
+          <Card>
+            <EmptyState>일치하는 게시글이 없습니다.</EmptyState>
+          </Card>
+        ) : (
+          <PostList>
+            {posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                stockName={stockNameMap.get(post.stock_code)}
+                profile={profileMap.get(post.user_id)}
+              />
+            ))}
+            {hasMorePosts && (
+              <Link
+                href={`/discussions?q=${encodeURIComponent(query)}`}
+                className="block px-4 py-3 text-center text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+              >
+                더 많은 토론글 보기 →
+              </Link>
+            )}
+          </PostList>
+        )}
+      </section>
+    </PageShell>
   );
 }

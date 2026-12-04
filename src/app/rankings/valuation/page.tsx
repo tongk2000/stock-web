@@ -8,8 +8,11 @@
  *   - high_roe   : 고ROE
  *
  * 데이터 출처는 v_latest_financials view (종목별 가장 최근 분기).
+ *
+ * 본문 틀은 PageShell·PageHeader, 표는 RankingTable(카드 한 장 안의 행).
  */
 
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import RankingTable from '@/components/stock/RankingTable';
 import RankingTabs from '@/components/stock/RankingTabs';
 import { getValuationRanking } from '@/lib/rankings';
@@ -45,16 +48,14 @@ export default async function ValuationRankingPage({
   const rows = await getValuationRanking(current);
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="mb-1 text-2xl font-bold text-foreground">가치·시총 랭킹</h1>
-        <p className="mb-4 text-sm text-muted-foreground">
-          종목별 가장 최근 분기 재무를 기준으로 정렬합니다.
-        </p>
+    <PageShell>
+      <PageHeader
+        title="가치·시총 랭킹"
+        description="종목별 가장 최근 분기 재무를 기준으로 정렬합니다."
+      />
 
-        <RankingTabs basePath="/rankings/valuation" current={current} tabs={TABS} />
-        <RankingTable rows={rows} metricHeader={HEADERS[current]} />
-      </div>
-    </main>
+      <RankingTabs basePath="/rankings/valuation" current={current} tabs={TABS} />
+      <RankingTable rows={rows} metricHeader={HEADERS[current]} />
+    </PageShell>
   );
 }

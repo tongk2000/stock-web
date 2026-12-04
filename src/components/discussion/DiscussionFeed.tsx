@@ -8,18 +8,29 @@
  * - 검색어(`query` prop)는 URL 쿼리에서 전달됩니다. prop이 바뀌면 커서를 리셋하고 다시 로드합니다.
  * - 최신순으로 PAGE_SIZE.DEFAULT씩 불러오고, 스크롤이 끝에 닿으면 다음 페이지를 이어 붙입니다.
  * - 카드 클릭 시 토론글 상세 페이지(/discussions/[id])로 이동합니다.
+ * - `limit`을 주면 그 수만큼만 보이고 더 불러오지 않습니다(홈의 '최근 토론' 미리보기).
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { PAGE_SIZE } from '@/lib/constants';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { Card, EmptyState } from '@/components/ui/card';
 import PostCard, {
+  PostList,
+  PostListSkeleton,
   type PostCardData,
   type PostCardProfile,
 } from './PostCard';
 
-export default function DiscussionFeed({ query = '' }: { query?: string }) {
+export default function DiscussionFeed({
+  query = '',
+  limit,
+}: {
+  query?: string;
+  limit?: number;
+}) {
+  const pageSize = limit ?? PAGE_SIZE.DEFAULT;
   const [posts, setPosts] = useState<PostCardData[]>([]);
   const [stockMap, setStockMap] = useState<Map<string, string>>(new Map());
   const [profileMap, setProfileMap] = useState<Map<string, PostCardProfile>>(new Map());
@@ -36,7 +47,7 @@ export default function DiscussionFeed({ query = '' }: { query?: string }) {
         .from('posts')
         .select('id, content, created_at, like_count, stock_code, user_id')
         .order('created_at', { ascending: false })
-        .limit(PAGE_SIZE.DEFAULT);
+        .limit(pageSize);
       if (cursor) q = q.lt('created_at', cursor);
       if (query) {
         // % _ \ 는 ILIKE 메타문자라 사용자 입력에 그대로 두면 안 됨
@@ -64,7 +75,7 @@ export default function DiscussionFeed({ query = '' }: { query?: string }) {
         profiles: profilesRes.data ?? [],
       };
     },
-    [query],
+    [query, pageSize],
   );
 
   // 검색어 변경 시 처음부터 다시 로드
@@ -81,13 +92,13 @@ export default function DiscussionFeed({ query = '' }: { query?: string }) {
       setProfileMap(
         new Map(profiles.map((p) => [p.id, { nickname: p.nickname, is_premium: p.is_premium }])),
       );
-      setHasMore(list.length === PAGE_SIZE.DEFAULT);
+      setHasMore(limit == null && list.length === pageSize);
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [fetchPage]);
+  }, [fetchPage, limit, pageSize]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore || loading) return;
@@ -111,40 +122,38 @@ export default function DiscussionFeed({ query = '' }: { query?: string }) {
       profiles.forEach((p) => next.set(p.id, { nickname: p.nickname, is_premium: p.is_premium }));
       return next;
     });
-    setHasMore(list.length === PAGE_SIZE.DEFAULT);
+    setHasMore(list.length === pageSize);
     setLoadingMore(false);
-  }, [loadingMore, hasMore, loading, posts, fetchPage]);
+  }, [loadingMore, hasMore, loading, posts, fetchPage, pageSize]);
 
   useInfiniteScroll(sentinelRef, loadMore, { enabled: hasMore });
 
   if (loading) {
-    return (
-      <div className="space-y-2">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-    );
+    return <PostListSkeleton rows={limit ?? 4} />;
   }
 
   if (posts.length === 0) {
     return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        {query ? `"${query}"에 해당하는 게시글이 없습니다.` : '아직 게시글이 없습니다.'}
-      </p>
+      <Card>
+        <EmptyState>
+          {query ? `"${query}"에 해당하는 게시글이 없습니다.` : '아직 게시글이 없습니다.'}
+        </EmptyState>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-2">
-      {posts.map((post) => (
-        <PostCard
-          key={post.id}
-          post={post}
-          stockName={stockMap.get(post.stock_code)}
-          profile={profileMap.get(post.user_id)}
-        />
-      ))}
+    <>
+      <PostList>
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            stockName={stockMap.get(post.stock_code)}
+            profile={profileMap.get(post.user_id)}
+          />
+        ))}
+      </PostList>
 
       {hasMore && (
         <div ref={sentinelRef} className="flex justify-center py-4">
@@ -153,6 +162,6 @@ export default function DiscussionFeed({ query = '' }: { query?: string }) {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

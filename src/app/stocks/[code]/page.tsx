@@ -7,7 +7,9 @@
  * 클라이언트 컴포넌트(StockChartSection, StockDetailTabs)에 전달합니다.
  *
  * 구성:
- *   1. 종목 헤더 (이름 · 코드 · 시장 · 즐겨찾기 버튼)
+ * 틀은 PageShell. 종목을 못 찾으면 Card + EmptyState 안내만 보인다.
+ *
+ *   1. 종목 머리 (이름, 코드·시장은 보조 글자, 오른쪽 끝에 즐겨찾기 버튼)
  *   2. StockChartSection (차트 + 보조지표 + 메모)
  *   3. StockDetailTabs (기업정보 · 시세 · 토론방 · 뉴스 · 공시 · 수급현황)
  */
@@ -16,6 +18,13 @@ import { createClient } from '@/lib/supabase/server';
 import StockChartSection from '@/components/stock/StockChartSection';
 import { FavoriteButton } from '@/components/stock/FavoriteButton';
 import StockDetailTabs from '@/components/stock/StockDetailTabs';
+import { PageShell } from '@/components/layout/PageShell';
+import { Card, EmptyState } from '@/components/ui/card';
+
+const MARKET_LABEL: Record<string, string> = {
+  KOSPI: '코스피',
+  KOSDAQ: '코스닥',
+};
 
 interface Props {
   params: Promise<{ code: string }>;
@@ -51,30 +60,36 @@ export default async function StockPage({ params }: Props) {
 
   if (!stock) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-background">
-        <p className="text-muted-foreground">종목을 찾을 수 없습니다: {code}</p>
-      </main>
+      <PageShell>
+        <Card>
+          <EmptyState className="min-h-48">종목을 찾을 수 없습니다: {code}</EmptyState>
+        </Card>
+      </PageShell>
     );
   }
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-center gap-3 flex-wrap">
-          <h1 className="text-2xl font-bold text-foreground">{stock.name}</h1>
-          <span className="rounded bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">
+    <PageShell>
+      {/* 종목 머리: 이름·코드·시장, 오른쪽 끝에 즐겨찾기 */}
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            {stock.name}
+          </h1>
+          <p className="text-sm tabular-nums text-muted-foreground">
             {stock.code}
-          </span>
-          <span className="rounded bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
-            {stock.market}
-          </span>
-          <FavoriteButton code={stock.code} name={stock.name} />
+            <span className="mx-1.5 text-muted-foreground/50" aria-hidden>
+              ·
+            </span>
+            {MARKET_LABEL[stock.market] ?? stock.market}
+          </p>
         </div>
+        <FavoriteButton code={stock.code} name={stock.name} />
+      </header>
 
-        <StockChartSection code={code} />
+      <StockChartSection code={code} />
 
-        <StockDetailTabs stockCode={code} roomId={room?.id ?? null} />
-      </div>
-    </main>
+      <StockDetailTabs stockCode={code} roomId={room?.id ?? null} />
+    </PageShell>
   );
 }

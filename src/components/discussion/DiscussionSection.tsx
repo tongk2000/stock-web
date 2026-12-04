@@ -3,6 +3,8 @@
  *
  * 종목별 토론방 (/stocks/[code] 하단)에 표시되는 글 작성 + 피드 + 좋아요/싫어요 + 댓글 토글.
  *
+ * - 모양: 글쓰기 상자는 `Card` 한 장, 글 목록은 `PostList`(카드 한 장 안의 행 목록).
+ *   펼친 댓글은 행 안의 옅은 면(`bg-muted/40`)에 들여 쓴다.
  * - 첫 페이지(PAGE_SIZE.ROOM)를 즉시 로드하고, 무한 스크롤로 과거 글을 이어 붙입니다.
  * - postgres_changes 채널로 INSERT/UPDATE/DELETE를 실시간 반영해 새로고침 없이 동기화됩니다.
  * - 좋아요/싫어요는 optimistic update + 본인 글 비활성화 + 상호배타 토글 규칙을 따릅니다.
@@ -22,6 +24,8 @@ import CommentSection from './CommentSection';
 import { formatRelativeTime } from '@/lib/format';
 import { PAGE_SIZE } from '@/lib/constants';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { Card, EmptyState } from '@/components/ui/card';
+import { PostList, PostListSkeleton } from './PostCard';
 
 type PostWithAuthor = {
   id: string;
@@ -283,11 +287,9 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
   }, [user]);
 
   return (
-    <div className="mt-10">
-      <h2 className="mb-4 text-lg font-semibold text-foreground">토론방</h2>
-
-      {/* 글 작성 폼 */}
-      <div className="mb-5 rounded-xl border border-border bg-card/50 p-4">
+    <div>
+      {/* 글 작성 폼: 카드 한 장 안에 테두리 없는 textarea, 아래 줄에 글자 수와 등록 버튼 */}
+      <Card className="mb-4 p-4">
         <textarea
           ref={textareaRef}
           value={content}
@@ -297,129 +299,131 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmit();
           }}
           placeholder={user ? '의견을 남겨보세요... (Ctrl+Enter로 등록)' : '로그인 후 의견을 남길 수 있습니다. 클릭하여 로그인'}
-          className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          className="w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
           rows={3}
           maxLength={1000}
           readOnly={!user}
         />
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">{content.length} / 1000</span>
+        <div className="mt-2 flex items-center justify-between border-t border-border/70 pt-3">
+          <span className="text-xs tabular-nums text-muted-foreground">{content.length} / 1000</span>
           <button
             onClick={handleSubmit}
             disabled={user ? (!content.trim() || submitting) : false}
-            className="rounded-lg bg-blue-500/20 px-4 py-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/30 transition-colors hover:bg-blue-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-9 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {user ? (submitting ? '등록 중...' : '등록') : '로그인'}
           </button>
         </div>
-      </div>
+      </Card>
 
-      {/* 게시글 목록 */}
+      {/* 게시글 목록: 카드 한 장 안의 행 목록 */}
       {loading ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
-          ))}
-        </div>
+        <PostListSkeleton rows={3} />
       ) : posts.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          아직 게시글이 없습니다. 첫 의견을 남겨보세요!
-        </p>
+        <Card>
+          <EmptyState>아직 게시글이 없습니다. 첫 의견을 남겨보세요!</EmptyState>
+        </Card>
       ) : (
-        <div className="space-y-2">
-          {posts.map((post) => {
-            const profile = firstOrNull(post.profiles);
-            const isMyPost = user?.id === post.user_id;
-            return (
-            <div key={post.id} className="rounded-xl border border-border bg-card/50 p-4">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {profile?.nickname ?? '알 수 없음'}
-                  </span>
-                  {profile?.is_premium && (
-                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400 ring-1 ring-amber-500/30">
-                      PRO
-                    </span>
+        <>
+          <PostList>
+            {posts.map((post) => {
+              const profile = firstOrNull(post.profiles);
+              const isMyPost = user?.id === post.user_id;
+              return (
+                <div key={post.id}>
+                  <div className="px-4 py-3.5">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-sm font-medium text-foreground">
+                          {profile?.nickname ?? '알 수 없음'}
+                        </span>
+                        {profile?.is_premium && (
+                          <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                            PRO
+                          </span>
+                        )}
+                      </div>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {formatRelativeTime(post.created_at)}
+                      </span>
+                    </div>
+
+                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                      {post.content}
+                    </p>
+
+                    <div className="-ml-2 mt-2 flex items-center gap-1">
+                      {/* 좋아요 - 본인 글은 비활성화 */}
+                      <button
+                        onClick={() => handleLike(post.id)}
+                        disabled={isMyPost}
+                        title={isMyPost ? '본인 글에는 좋아요를 누를 수 없습니다' : undefined}
+                        className={cn(
+                          'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs transition-colors',
+                          likedSet.has(post.id)
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : isMyPost
+                              ? 'cursor-not-allowed text-muted-foreground/40'
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
+                        )}
+                      >
+                        <ThumbsUp size={13} />
+                        <span className="tabular-nums">{post.like_count}</span>
+                      </button>
+
+                      {/* 싫어요 - 본인 글은 비활성화 */}
+                      <button
+                        onClick={() => handleDislike(post.id)}
+                        disabled={isMyPost}
+                        title={isMyPost ? '본인 글에는 싫어요를 누를 수 없습니다' : undefined}
+                        className={cn(
+                          'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs transition-colors',
+                          dislikedSet.has(post.id)
+                            ? 'bg-accent font-medium text-foreground'
+                            : isMyPost
+                              ? 'cursor-not-allowed text-muted-foreground/40'
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
+                        )}
+                      >
+                        <ThumbsDown size={13} />
+                        <span className="tabular-nums">{post.dislike_count}</span>
+                      </button>
+
+                      {/* 댓글 */}
+                      <button
+                        onClick={() => toggleComments(post.id)}
+                        className={cn(
+                          'flex h-7 items-center gap-1.5 rounded-md px-2 text-xs transition-colors',
+                          openComments.has(post.id)
+                            ? 'bg-accent font-medium text-foreground'
+                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        )}
+                      >
+                        <MessageSquare size={13} />
+                        <span className="tabular-nums">{post.comment_count}</span>
+                      </button>
+
+                      {isMyPost && (
+                        <button
+                          onClick={() => handleDelete(post.id)}
+                          className="ml-auto flex h-7 items-center rounded-md px-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="삭제"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {openComments.has(post.id) && (
+                    <div className="bg-muted/40 px-4 py-3 sm:pl-8">
+                      <CommentSection postId={post.id} />
+                    </div>
                   )}
                 </div>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {formatRelativeTime(post.created_at)}
-                </span>
-              </div>
-
-              <p className="whitespace-pre-wrap break-words text-sm text-foreground">
-                {post.content}
-              </p>
-
-              <div className="mt-3 flex items-center gap-2">
-                {/* 좋아요 - 본인 글은 비활성화 */}
-                <button
-                  onClick={() => handleLike(post.id)}
-                  disabled={isMyPost}
-                  title={isMyPost ? '본인 글에는 좋아요를 누를 수 없습니다' : undefined}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                    likedSet.has(post.id)
-                      ? 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30'
-                      : isMyPost
-                        ? 'cursor-not-allowed text-muted-foreground/40'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
-                  )}
-                >
-                  <ThumbsUp size={12} />
-                  <span>{post.like_count}</span>
-                </button>
-
-                {/* 싫어요 - 본인 글은 비활성화 */}
-                <button
-                  onClick={() => handleDislike(post.id)}
-                  disabled={isMyPost}
-                  title={isMyPost ? '본인 글에는 싫어요를 누를 수 없습니다' : undefined}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                    dislikedSet.has(post.id)
-                      ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/30'
-                      : isMyPost
-                        ? 'cursor-not-allowed text-muted-foreground/40'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-default',
-                  )}
-                >
-                  <ThumbsDown size={12} />
-                  <span>{post.dislike_count}</span>
-                </button>
-
-                {/* 댓글 */}
-                <button
-                  onClick={() => toggleComments(post.id)}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors',
-                    openComments.has(post.id)
-                      ? 'bg-accent text-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                  )}
-                >
-                  <MessageSquare size={12} />
-                  <span>{post.comment_count}</span>
-                </button>
-
-                {isMyPost && (
-                  <button
-                    onClick={() => handleDelete(post.id)}
-                    className="ml-auto rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                    aria-label="삭제"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                )}
-              </div>
-
-              {openComments.has(post.id) && (
-                <CommentSection postId={post.id} />
-              )}
-            </div>
-            );
-          })}
+              );
+            })}
+          </PostList>
 
           {hasMore && (
             <div ref={sentinelRef} className="flex justify-center py-4">
@@ -428,7 +432,7 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
               )}
             </div>
           )}
-        </div>
+        </>
       )}
     </div>
   );

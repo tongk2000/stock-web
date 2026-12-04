@@ -4,6 +4,7 @@ import QueryProvider from "@/components/layout/query-provider";
 import { LeftNav } from "@/components/layout/LeftNav";
 import AppHeader from "@/components/layout/AppHeader";
 import BottomBar from "@/components/layout/BottomBar";
+import SiteFooter from "@/components/layout/SiteFooter";
 import { ThemeProvider } from "@/components/theme-provider";
 import { FavoritesProvider } from "@/contexts/FavoritesContext";
 import { SidebarProvider } from "@/contexts/SidebarContext";
@@ -58,42 +59,42 @@ export default function RootLayout({
        *
        * [데스크톱 sm+]
        *  ┌─────────────────────────────────────┐  ← AppHeader (h-14, sticky)
-       *  │               [검색창]               │
-       *  ├──────────┬──────────────────────────┤
-       *  │          │                          │
-       *  │  LeftNav │  {children}              │
-       *  │ (w-64,   │                          │
-       *  │  sidebar)│                          │
-       *  └──────────┴──────────────────────────┘
+       *  │ 브랜드 │ [검색창]     지수 띠  계정  │
+       *  ├────────┬────────────────────────────┤
+       *  │LeftNav │  {children}                │
+       *  │ (w-60) │  ───────────────────────── │
+       *  │        │  SiteFooter                │
+       *  └────────┴────────────────────────────┘
        *
        * [모바일]
-       *  ┌─────────────────────────────────────┐
-       *  │                                      │
+       *  ┌─────────────────────────────────────┐  ← AppHeader (h-12, 스크롤과 함께 올라감)
+       *  │ 브랜드                      지수 띠  │
+       *  ├─────────────────────────────────────┤
        *  │   {children}                         │
-       *  │                                      │
-       *  ├──────────────────────────────────────┤  ← BottomBar (fixed)
+       *  ├─────────────────────────────────────┤  ← BottomBar (fixed)
        *  │         [검색창]        [☰]          │
-       *  └──────────────────────────────────────┘
+       *  └─────────────────────────────────────┘
        *
-       * - 모바일: AppHeader 숨김, BottomBar 메뉴 버튼 → LeftNav 슬라이드
-       * - 데스크탑: LeftNav 항상 노출, BottomBar 숨김
-       * - 로그인/로그아웃은 LeftNav 상단에 위치
+       * - 모바일: BottomBar 메뉴 버튼 → LeftNav 드로어(계정 포함)
+       * - 데스크탑: LeftNav 항상 노출, 계정은 AppHeader, BottomBar 숨김
+       * - QueryProvider는 지수 띠(AppHeader)와 페이지가 같은 쿼리를 나눠 쓰도록 전체를 감싼다
        */}
-      <body className="min-h-full flex flex-col pb-16 sm:pb-0">
+      <body className="flex min-h-full flex-col bg-background pb-16 sm:pb-0">
         <ThemeProvider defaultTheme="system" storageKey={STORAGE_KEYS.THEME}>
           <AuthProvider>
           <FavoritesProvider>
             <SidebarProvider>
-              <AppHeader />
-              <div className="flex flex-1">
-                <QueryProvider>
+              <QueryProvider>
+                <AppHeader />
+                <div className="flex flex-1">
                   <LeftNav />
-                  <div className="flex-1 flex flex-col min-w-0">
+                  <div className="flex min-w-0 flex-1 flex-col">
                     {children}
+                    <SiteFooter />
                   </div>
-                </QueryProvider>
-              </div>
-              <BottomBar />
+                </div>
+                <BottomBar />
+              </QueryProvider>
             </SidebarProvider>
           </FavoritesProvider>
           </AuthProvider>

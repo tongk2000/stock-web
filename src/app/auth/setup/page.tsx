@@ -5,6 +5,8 @@
  * 닉네임(2~20자)을 입력받아 profiles 테이블에 저장하고
  * onboarded=true로 업데이트한 뒤 ?next= 경로(없으면 홈)로 이동합니다.
  *
+ * 화면은 `PageShell` 안의 가운데 정렬된 `Card` 하나(max-w-sm).
+ *
  * 에러 처리:
  *   - 닉네임 길이 검증 (2~20자)
  *   - 중복 닉네임 (PostgreSQL unique violation: 23505)
@@ -16,6 +18,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { STORAGE_KEYS } from '@/lib/constants'
+import { PageShell } from '@/components/layout/PageShell'
+import { Card } from '@/components/ui/card'
 
 function consumeNextPath(): string {
   if (typeof window === 'undefined') return '/'
@@ -77,10 +81,10 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <h1 className="mb-2 text-2xl font-bold">닉네임 설정</h1>
-        <p className="mb-8 text-sm text-muted-foreground">
+    <PageShell>
+      <Card className="mx-auto mt-6 w-full max-w-sm p-6 sm:mt-12">
+        <h1 className="mb-1.5 text-xl font-bold tracking-tight text-foreground">닉네임 설정</h1>
+        <p className="mb-6 text-sm text-muted-foreground">
           서비스에서 사용할 닉네임을 정해주세요.
         </p>
 
@@ -92,23 +96,23 @@ export default function SetupPage() {
               onChange={(e) => setNickname(e.target.value)}
               placeholder="닉네임 입력 (2~20자)"
               maxLength={20}
-              className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm outline-none ring-offset-background transition-colors placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
               autoFocus
             />
             {error && (
-              <p className="mt-1.5 text-xs text-red-500">{error}</p>
+              <p className="mt-1.5 text-xs text-destructive">{error}</p>
             )}
           </div>
 
           <button
             type="submit"
             disabled={loading || nickname.trim().length < 2}
-            className="w-full rounded-lg bg-foreground py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-80 disabled:opacity-40"
+            className="h-10 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {loading ? '저장 중...' : '시작하기'}
           </button>
         </form>
-      </div>
-    </div>
+      </Card>
+    </PageShell>
   )
 }

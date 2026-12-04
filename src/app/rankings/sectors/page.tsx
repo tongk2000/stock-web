@@ -8,13 +8,18 @@
  *   - total_value     : 거래대금 합계          — 자금 쏠림 중심
  *
  * 각 행 클릭 시 `/rankings/sectors/[name]` 드릴다운으로 이동.
+ *
+ * 표는 `RankingTable`과 같은 모양으로 직접 그린다(칸 폭 기준 컨테이너 쿼리):
+ *   - 넓은 칸(@2xl): 종목 수·상승/하락·보조 값이 각자 열
+ *   - 좁은 칸: 섹터명 아래 한 줄로 내려간다
  */
 
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
+import { Card, EmptyState } from '@/components/ui/card';
 import RankingTabs from '@/components/stock/RankingTabs';
 import { getSectorRanking, type SectorSort } from '@/lib/rankings';
-import { formatKRWCompact, formatPercent } from '@/lib/format';
+import { formatKRWCompact, formatPercent, toneClass } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export const metadata = { title: '섹터 랭킹' };
@@ -27,6 +32,10 @@ const TABS: { value: SectorSort; label: string }[] = [
 
 const VALID = new Set<SectorSort>(['weighted_change', 'total_value']);
 
+// 좁을 때는 순위·섹터·메트릭 세 칸, 넓을 때는 보조 열(종목·상승/하락·보조 값) 포함
+const ROW_GRID =
+  'grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 @2xl:[grid-template-columns:1.75rem_minmax(0,1fr)_5rem_7rem_6.5rem_7rem] @2xl:gap-x-4';
+
 export default async function SectorsRankingPage({
   searchParams,
 }: {
@@ -38,97 +47,107 @@ export default async function SectorsRankingPage({
     : 'weighted_change';
   const rows = await getSectorRanking(current);
 
+  const isWeighted = current === 'weighted_change';
+  // 메트릭이 아닌 쪽 값이 보조 열이 된다
+  const extraLabel = isWeighted ? '거래대금' : '가중등락';
+
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="mb-1 text-2xl font-bold text-foreground">섹터 랭킹</h1>
-        <p className="mb-4 text-sm text-muted-foreground">
-          KRX 업종분류 기준. 섹터를 누르면 소속 종목을 볼 수 있습니다.
-        </p>
+    <PageShell>
+      <PageHeader
+        title="섹터 랭킹"
+        description="KRX 업종분류 기준. 섹터를 누르면 소속 종목을 볼 수 있습니다."
+      />
 
-        <RankingTabs basePath="/rankings/sectors" current={current} tabs={TABS} />
+      <RankingTabs basePath="/rankings/sectors" current={current} tabs={TABS} />
 
-        {rows.length === 0 ? (
-          <p className="rounded-xl border border-border bg-card/50 px-4 py-10 text-center text-sm text-muted-foreground">
-            섹터 데이터가 없습니다.
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card/50">
-            <div className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-b border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-muted-foreground">
-              <span>#</span>
+      {rows.length === 0 ? (
+        <Card>
+          <EmptyState>섹터 데이터가 없습니다.</EmptyState>
+        </Card>
+      ) : (
+        <div className="@container">
+          <Card className="overflow-hidden">
+            <div
+              className={cn(
+                ROW_GRID,
+                'border-b border-border bg-muted/50 py-2 text-xs font-medium text-muted-foreground',
+              )}
+            >
+              <span className="text-center">#</span>
               <span>섹터</span>
-              <span className="text-right">
-                {current === 'weighted_change' ? '가중 등락률' : '거래대금'}
-              </span>
+              <span className="hidden text-right @2xl:block">종목</span>
+              <span className="hidden text-right @2xl:block">상승·하락</span>
+              <span className="hidden text-right @2xl:block">{extraLabel}</span>
+              <span className="text-right">{isWeighted ? '가중 등락률' : '거래대금'}</span>
             </div>
 
-            <ul>
+            <ul className="divide-y divide-border/70">
               {rows.map((r, idx) => {
-                const primary =
-                  current === 'weighted_change'
-                    ? formatPercent(r.weighted_change)
-                    : formatKRWCompact(r.total_value);
-                const tone =
-                  current === 'weighted_change'
-                    ? (r.weighted_change ?? 0) > 0
-                      ? 'text-red-500'
-                      : (r.weighted_change ?? 0) < 0
-                        ? 'text-blue-500'
-                        : 'text-foreground'
-                    : 'text-foreground';
+                const primary = isWeighted
+                  ? formatPercent(r.weighted_change)
+                  : formatKRWCompact(r.total_value);
+                const primaryTone = isWeighted ? toneClass(r.weighted_change) : 'text-foreground';
+                const extra = isWeighted
+                  ? formatKRWCompact(r.total_value)
+                  : formatPercent(r.weighted_change);
+                const extraTone = isWeighted
+                  ? 'text-foreground/80'
+                  : toneClass(r.weighted_change, 'text-foreground/80');
 
                 return (
                   <li key={r.sector}>
                     <Link
                       href={`/rankings/sectors/${encodeURIComponent(r.sector)}`}
-                      className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-b border-border/60 px-4 py-3 transition-colors last:border-b-0 hover:bg-accent/50"
+                      className={cn(ROW_GRID, 'py-2.5 transition-colors hover:bg-accent/60')}
                     >
-                      <span className="text-sm font-semibold tabular-nums text-muted-foreground">
+                      <span
+                        className={cn(
+                          'text-center text-sm tabular-nums',
+                          idx < 3 ? 'font-bold text-primary' : 'font-medium text-muted-foreground',
+                        )}
+                      >
                         {idx + 1}
                       </span>
 
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {r.sector}
-                          </span>
-                          <ChevronRight className="size-3 text-muted-foreground/60" />
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                        <span className="block truncate text-sm font-medium text-foreground">
+                          {r.sector}
+                        </span>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-muted-foreground @2xl:hidden">
                           <span>
-                            <span className="opacity-70">종목 </span>
-                            <span className="tabular-nums text-foreground/80">
-                              {r.stock_count}
-                            </span>
+                            종목{' '}
+                            <span className="tabular-nums text-foreground/80">{r.stock_count}</span>
                           </span>
                           <span className="tabular-nums">
-                            <span className="text-red-500">▲{r.up_count}</span>
+                            <span className="text-up">▲{r.up_count}</span>
                             <span className="mx-1 opacity-40">·</span>
-                            <span className="text-blue-500">▼{r.down_count}</span>
+                            <span className="text-down">▼{r.down_count}</span>
                           </span>
-                          {current !== 'total_value' && (
-                            <span>
-                              <span className="opacity-70">거래대금 </span>
-                              <span className="tabular-nums text-foreground/80">
-                                {formatKRWCompact(r.total_value)}
-                              </span>
-                            </span>
-                          )}
-                          {current === 'total_value' && (
-                            <span>
-                              <span className="opacity-70">가중등락 </span>
-                              <span className="tabular-nums text-foreground/80">
-                                {formatPercent(r.weighted_change)}
-                              </span>
-                            </span>
-                          )}
+                          <span>
+                            {extraLabel}{' '}
+                            <span className={cn('tabular-nums', extraTone)}>{extra}</span>
+                          </span>
                         </div>
                       </div>
 
+                      <span className="hidden text-right text-sm tabular-nums text-foreground/80 @2xl:block">
+                        {r.stock_count}
+                      </span>
+                      <span className="hidden text-right text-sm tabular-nums @2xl:block">
+                        <span className="text-up">▲{r.up_count}</span>
+                        <span className="mx-1 opacity-40">·</span>
+                        <span className="text-down">▼{r.down_count}</span>
+                      </span>
+                      <span
+                        className={cn('hidden text-right text-sm tabular-nums @2xl:block', extraTone)}
+                      >
+                        {extra}
+                      </span>
+
                       <span
                         className={cn(
-                          'shrink-0 text-right text-sm font-semibold tabular-nums',
-                          tone,
+                          'text-right text-sm font-semibold tabular-nums',
+                          primaryTone,
                         )}
                       >
                         {primary}
@@ -138,9 +157,9 @@ export default async function SectorsRankingPage({
                 );
               })}
             </ul>
-          </div>
-        )}
-      </div>
-    </main>
+          </Card>
+        </div>
+      )}
+    </PageShell>
   );
 }

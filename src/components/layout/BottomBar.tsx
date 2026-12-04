@@ -51,7 +51,7 @@ export default function BottomBar() {
   return (
     <div
       className={
-        'sm:hidden fixed inset-x-0 z-40 border-t border-border bg-background/95 backdrop-blur-sm transition-transform duration-200 ease-in-out ' +
+        'sm:hidden fixed inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur-sm transition-transform duration-200 ease-in-out ' +
         (hidden ? 'translate-y-full' : 'translate-y-0')
       }
       style={{

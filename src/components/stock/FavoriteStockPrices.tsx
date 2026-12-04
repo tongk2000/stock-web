@@ -9,9 +9,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Star, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useFavorites } from '@/contexts/FavoritesContext';
+import { Card, cardClass } from '@/components/ui/card';
+import { formatPercent, formatSigned, toneClass } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const POLL_MS = 30_000;
@@ -109,72 +111,65 @@ export default function FavoriteStockPrices() {
 
   if (favorites.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card/30 px-6 py-10 text-center">
-        <Star className="mx-auto mb-3 size-6 text-amber-500" />
-        <p className="text-sm font-medium text-foreground">즐겨찾기한 종목이 없습니다</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          <Link href="/rankings" className="text-blue-500 hover:underline">
-            랭킹 페이지
-          </Link>
-          에서 관심 종목을 찾아 별표를 눌러보세요.
-        </p>
-      </div>
+      <Card className="flex items-center gap-3 px-4 py-3.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500/10">
+          <Star className="size-4 text-amber-500" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-foreground">아직 관심 종목이 없습니다</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            <Link href="/rankings" className="font-medium text-primary hover:underline">
+              랭킹
+            </Link>
+            이나 검색에서 종목을 찾아 별표를 누르면 여기에 시세가 모입니다.
+          </p>
+        </div>
+      </Card>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
       {favorites.map((stock) => {
         const price = priceMap.get(stock.code);
-        const isUp = (price?.change ?? 0) > 0;
-        const isDown = (price?.change ?? 0) < 0;
-        const Icon = isUp ? TrendingUp : isDown ? TrendingDown : Minus;
-        const colorClass = isUp
-          ? 'text-red-500'
-          : isDown
-            ? 'text-blue-500'
-            : 'text-muted-foreground';
 
         return (
           <Link
             key={stock.code}
             href={`/stocks/${stock.code}`}
-            className="group rounded-xl border border-border bg-card/50 p-3 transition-colors hover:bg-accent/50"
+            className={cn(cardClass, 'block px-3.5 py-3 transition-colors hover:border-foreground/20')}
           >
-            <div className="mb-1 flex items-center justify-between gap-1">
+            <div className="flex items-baseline justify-between gap-1.5">
               <span className="truncate text-sm font-semibold text-foreground">
                 {stock.name}
               </span>
-              <span className="shrink-0 text-[10px] text-muted-foreground">
+              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                 {stock.code}
               </span>
             </div>
 
             {loading ? (
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-1.5 pt-2">
                 <div className="h-5 w-20 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-16 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-24 animate-pulse rounded bg-muted" />
               </div>
             ) : price ? (
               <>
-                <p className="text-lg font-bold tabular-nums text-foreground">
+                <p className="mt-1.5 text-lg font-bold leading-tight tabular-nums text-foreground">
                   {price.close.toLocaleString()}
                   <span className="ml-0.5 text-xs font-medium text-muted-foreground">원</span>
                 </p>
-                <div className={cn('mt-0.5 flex items-center gap-1 text-xs tabular-nums', colorClass)}>
-                  <Icon size={12} />
-                  <span>
-                    {isUp ? '+' : ''}
-                    {price.change.toLocaleString()}
-                  </span>
-                  <span className="opacity-80">
-                    ({isUp ? '+' : ''}
-                    {price.changeRate.toFixed(2)}%)
-                  </span>
-                </div>
+                <p
+                  className={cn(
+                    'mt-0.5 text-xs font-medium tabular-nums',
+                    toneClass(price.change, 'text-muted-foreground'),
+                  )}
+                >
+                  {formatSigned(price.change)} ({formatPercent(price.changeRate)})
+                </p>
               </>
             ) : (
-              <p className="pt-1 text-xs text-muted-foreground">가격 정보 없음</p>
+              <p className="pt-2 text-xs text-muted-foreground">가격 정보 없음</p>
             )}
           </Link>
         );

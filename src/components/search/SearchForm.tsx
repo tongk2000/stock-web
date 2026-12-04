@@ -9,7 +9,7 @@ import { Search } from 'lucide-react';
 
 export default function SearchForm({ defaultValue = '' }: { defaultValue?: string }) {
   return (
-    <form action="/search" method="get" className="relative mb-6">
+    <form action="/search" method="get" className="relative mb-5">
       <Search
         size={16}
         aria-hidden
@@ -20,7 +20,7 @@ export default function SearchForm({ defaultValue = '' }: { defaultValue?: strin
         name="q"
         defaultValue={defaultValue}
         placeholder="종목 · 토론글 검색... (Enter)"
-        className="w-full rounded-xl border border-border bg-card/50 py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+        className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
       />
     </form>
   );

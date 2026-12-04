@@ -4,8 +4,11 @@
  * 탭:
  *   - value : 거래대금 TOP (close * volume)
  *   - surge : 거래량 급증 (오늘 / 직전 N일 평균)
+ *
+ * 본문 틀은 PageShell·PageHeader, 표는 RankingTable(카드 한 장 안의 행).
  */
 
+import { PageShell, PageHeader } from '@/components/layout/PageShell';
 import RankingTable from '@/components/stock/RankingTable';
 import RankingTabs from '@/components/stock/RankingTabs';
 import { getVolumeRanking } from '@/lib/rankings';
@@ -30,21 +33,21 @@ export default async function VolumeRankingPage({
   const rows = await getVolumeRanking(current);
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-8 font-sans">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="mb-1 text-2xl font-bold text-foreground">거래량 랭킹</h1>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {current === 'value'
+    <PageShell>
+      <PageHeader
+        title="거래량 랭킹"
+        description={
+          current === 'value'
             ? '오늘 거래대금(종가 × 거래량)이 큰 종목 순.'
-            : `오늘 거래량 ÷ 직전 ${RANKING.VOLUME_SURGE_LOOKBACK_DAYS}영업일 평균이 높은 순.`}
-        </p>
+            : `오늘 거래량 ÷ 직전 ${RANKING.VOLUME_SURGE_LOOKBACK_DAYS}영업일 평균이 높은 순.`
+        }
+      />
 
-        <RankingTabs basePath="/rankings/volume" current={current} tabs={TABS} />
-        <RankingTable
-          rows={rows}
-          metricHeader={current === 'value' ? '거래대금' : '평균 대비'}
-        />
-      </div>
-    </main>
+      <RankingTabs basePath="/rankings/volume" current={current} tabs={TABS} />
+      <RankingTable
+        rows={rows}
+        metricHeader={current === 'value' ? '거래대금' : '평균 대비'}
+      />
+    </PageShell>
   );
 }

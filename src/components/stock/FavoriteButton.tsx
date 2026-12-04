@@ -2,7 +2,7 @@
  * FavoriteButton
  *
  * 종목 즐겨찾기 추가/해제 토글 버튼입니다.
- * 종목 상세 페이지 헤더에서 종목명 옆에 표시됩니다.
+ * 종목 상세 페이지 머리의 오른쪽 끝에 보조 버튼 모양으로 놓이고, 켜지면 별이 amber로 채워집니다.
  * FavoritesContext를 통해 즐겨찾기 상태를 전역 관리합니다.
  */
 
@@ -23,18 +23,20 @@ export function FavoriteButton({ code, name }: Props) {
 
   return (
     <button
+      type="button"
       onClick={() =>
         favorited ? removeFavorite(code) : addFavorite({ code, name })
       }
-      className={cn(
-        'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
-        favorited
-          ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'
-          : 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-      )}
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent"
       aria-label={favorited ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+      aria-pressed={favorited}
     >
-      <Star className={cn('size-4', favorited && 'fill-current')} />
+      <Star
+        className={cn(
+          'size-4',
+          favorited ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground',
+        )}
+      />
       {favorited ? '즐겨찾기 해제' : '즐겨찾기'}
     </button>
   );

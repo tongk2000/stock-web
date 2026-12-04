@@ -8,12 +8,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Star } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { PAGE_SIZE } from '@/lib/constants';
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { Card, EmptyState } from '@/components/ui/card';
 import PostCard, {
+  PostList,
+  PostListSkeleton,
   type PostCardData,
   type PostCardProfile,
 } from './PostCard';
@@ -123,43 +125,36 @@ export default function FavoriteDiscussionFeed() {
 
   if (favorites.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card/30 px-6 py-10 text-center">
-        <Star className="mx-auto mb-3 size-6 text-amber-500" />
-        <p className="text-sm text-muted-foreground">
-          즐겨찾기한 종목의 토론글이 여기에 표시됩니다.
-        </p>
-      </div>
+      <Card>
+        <EmptyState>즐겨찾기한 종목의 토론글이 여기에 표시됩니다.</EmptyState>
+      </Card>
     );
   }
 
   if (loading) {
-    return (
-      <div className="space-y-2">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-    );
+    return <PostListSkeleton />;
   }
 
   if (posts.length === 0) {
     return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
-        즐겨찾기 종목에 아직 토론글이 없습니다.
-      </p>
+      <Card>
+        <EmptyState>즐겨찾기 종목에 아직 토론글이 없습니다.</EmptyState>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-2">
-      {posts.map((post) => (
-        <PostCard
-          key={post.id}
-          post={post}
-          stockName={stockMap.get(post.stock_code)}
-          profile={profileMap.get(post.user_id)}
-        />
-      ))}
+    <>
+      <PostList>
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            stockName={stockMap.get(post.stock_code)}
+            profile={profileMap.get(post.user_id)}
+          />
+        ))}
+      </PostList>
 
       {hasMore && (
         <div ref={sentinelRef} className="flex justify-center py-4">
@@ -168,6 +163,6 @@ export default function FavoriteDiscussionFeed() {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

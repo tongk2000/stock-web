@@ -39,11 +39,11 @@ export default function StockSearch({ compact = false }: { compact?: boolean }) 
   }
 
   return (
-    <form onSubmit={handleSubmit} role="search" className="relative w-full max-w-xl">
+    <form onSubmit={handleSubmit} role="search" className="relative w-full">
       <Search
-        size={18}
+        size={16}
         aria-hidden
-        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
       />
       <input
         type="search"
@@ -53,10 +53,11 @@ export default function StockSearch({ compact = false }: { compact?: boolean }) 
         placeholder={isNavigating ? '검색 중...' : '종목 · 토론글 검색'}
         disabled={isNavigating}
         className={cn(
-          'w-full rounded-xl border border-input bg-card pl-11 pr-10',
+          'w-full rounded-lg border pl-10 pr-10',
+          compact ? 'border-transparent bg-muted' : 'border-input bg-background',
           compact ? 'py-2' : 'py-3',
           'text-foreground placeholder:text-muted-foreground outline-none',
-          'focus:border-ring focus:ring-1 focus:ring-ring',
+          'focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/25',
           compact ? 'text-sm' : 'text-base',
           'transition-colors',
           isNavigating && 'cursor-wait opacity-70',

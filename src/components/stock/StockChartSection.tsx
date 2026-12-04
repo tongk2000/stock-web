@@ -4,10 +4,13 @@
  * 종목 상세 페이지의 차트 영역 전체를 담당하는 클라이언트 컴포넌트입니다.
  *
  * 구성:
- *   1. 가격 정보 (현재가, 등락률)
- *   2. 컨트롤 바 (거래소 탭 · 봉 타입 탭 · 보조지표 설정)
- *   3. CandleChart (dynamic import, SSR 비활성화)
- *   4. 메모 모달 (차트 캔들 클릭 시 열림)
+ *   1. 현재가 줄 (큰 숫자, 등락 폭·률, 기준일·15분 지연)
+ *   2. 차트 카드(Card 한 장)
+ *      - 도구 줄: 거래소 전환 · 봉 타입 전환 · 지표 설정 버튼. 카드 폭이 넓으면 한 줄,
+ *        좁으면(@container @lg 미만) 거래소·지표 설정 / 봉 타입 두 줄
+ *      - 지표 설정 패널(오버레이 · 하단지표 토글)
+ *      - CandleChart (dynamic import, SSR 비활성화)
+ *   3. 메모 모달 (차트 캔들 클릭 시 열림)
  *
  * 데이터 흐름:
  *   - Supabase에서 일봉(KRX/NXT) fetch → 통합 시 mergeCandles로 합산
@@ -30,6 +33,8 @@ import { ChevronDown, ChevronUp, SlidersHorizontal, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { formatPercent, formatSigned, toneClass } from '@/lib/format';
+import { Card } from '@/components/ui/card';
 import { useIsDark } from '@/hooks/useIsDark';
 import { aggregateCandles } from '@/lib/indicators';
 import {
@@ -42,7 +47,7 @@ import type { IndicatorOptions } from '@/components/chart/CandleChart';
 
 const CandleChart = dynamic(() => import('@/components/chart/CandleChart'), {
   ssr: false,
-  loading: () => <div className="h-[450px] md:h-[590px] w-full animate-pulse rounded-xl bg-muted" />,
+  loading: () => <div className="h-[450px] md:h-[590px] w-full animate-pulse rounded-lg bg-muted" />,
 });
 
 type ExchangeType = '통합' | 'KRX' | 'NXT';
@@ -106,6 +111,19 @@ function mergeCandles(krx: Candle[], nxt: Candle[]): Candle[] {
   });
 }
 
+// 구역 안 작은 전환(거래소·봉 타입·지표 토글)의 공통 모양: `bg-muted p-0.5` 묶음 안의 조각
+const SEG_GROUP = 'inline-flex items-center gap-0.5 rounded-lg bg-muted p-0.5';
+
+function segItemClass(active: boolean): string {
+  return cn(
+    'inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors',
+    active
+      ? 'bg-card font-semibold text-foreground shadow-xs'
+      : 'text-muted-foreground hover:text-foreground',
+  );
+}
+
+/** 지표 토글 조각. `accentColor`가 있으면 차트 선 색을 작은 점으로 보인다(꺼지면 흐리게) */
 function ToggleBtn({
   active,
   onClick,
@@ -121,24 +139,16 @@ function ToggleBtn({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        'rounded px-2.5 py-1 text-xs font-medium transition-colors',
-        active && !accentColor
-          ? 'bg-accent text-foreground font-semibold shadow-sm ring-1 ring-border/50'
-          : !active
-            ? 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-            : '',
-      )}
-      style={
-        active && accentColor
-          ? {
-              backgroundColor: accentColor + '22',
-              color: accentColor,
-              outline: `1px solid ${accentColor}55`,
-            }
-          : undefined
-      }
+      aria-pressed={active}
+      className={cn(segItemClass(active), 'px-2 tabular-nums')}
     >
+      {accentColor && (
+        <span
+          aria-hidden
+          className={cn('size-1.5 shrink-0 rounded-full', !active && 'opacity-35')}
+          style={{ backgroundColor: accentColor }}
+        />
+      )}
       {children}
     </button>
   );
@@ -369,38 +379,39 @@ export default function StockChartSection({ code }: Props) {
   const prev = candles[candles.length - 2];
   const change = latest && prev ? latest.close - prev.close : null;
   const changeRate = change !== null && prev ? (change / prev.close) * 100 : null;
-  const isPositive = change !== null && change >= 0;
   const isLiveCandle = todayCandle !== null && latest?.date === todayCandle.date;
 
   return (
     <div>
-      {/* 가격 정보 */}
-      <div className="mb-6">
+      {/* 현재가 줄 */}
+      <div className="mb-4">
         {loading ? (
           <div className="space-y-2">
-            <div className="h-9 w-48 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+            <div className="h-9 w-56 animate-pulse rounded-md bg-muted" />
+            <div className="h-3.5 w-32 animate-pulse rounded-md bg-muted" />
           </div>
         ) : latest ? (
           <>
-            <div className="flex items-baseline gap-3">
-              <span className="text-3xl font-bold text-foreground">
-                {latest.close.toLocaleString()}원
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <span className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
+                {latest.close.toLocaleString()}
+                <span className="ml-0.5 text-xl font-semibold">원</span>
               </span>
               {change !== null && changeRate !== null && (
-                <span className={isPositive ? 'text-base text-red-500' : 'text-base text-blue-500'}>
-                  {isPositive ? '+' : ''}
-                  {change.toLocaleString()}원 ({isPositive ? '+' : ''}
-                  {changeRate.toFixed(2)}%)
+                <span className={cn('text-base font-semibold tabular-nums', toneClass(change))}>
+                  {formatSigned(change)} ({formatPercent(changeRate)})
                 </span>
               )}
             </div>
-            <div className="mt-1 flex items-center gap-2">
-              <p className="text-xs text-muted-foreground">{latest.date} 기준</p>
+            <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="tabular-nums">{latest.date} 기준</span>
               {isLiveCandle && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1.5">
                   {isMarketOpen() && (
-                    <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
+                    <span
+                      aria-hidden
+                      className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-500"
+                    />
                   )}
                   15분 지연
                 </span>
@@ -410,20 +421,19 @@ export default function StockChartSection({ code }: Props) {
         ) : null}
       </div>
 
-      {/* 인포바 (툴팁 off 시 차트 카드 밖, 위에 표시) */}
+      {/* 인포바 (툴팁 off 시 차트 카드 밖, 위에 표시. 보이기·내용은 CandleChart가 정한다) */}
       <div
         ref={topInfoRef}
         style={{ display: 'none' }}
-        className="mb-2 flex flex-col gap-0.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-foreground"
+        className="mb-2 flex flex-col gap-0.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-foreground"
       />
 
       {/* 차트 영역 */}
-      <div className="rounded-xl border border-border bg-card/50 p-1 sm:p-4">
-        {/* 컨트롤 바 */}
-        <div className="mb-3 flex flex-col gap-2">
-          {/* 1행: 거래소 탭 + 지표 설정 버튼 */}
-          <div className="flex items-center justify-between">
-            <div className="flex gap-1">
+      <Card className="p-1.5 sm:p-4">
+        {/* 도구 줄. 카드 폭이 좁으면(@lg 미만) 거래소·지표 설정 / 봉 타입 두 줄, 넓으면 한 줄 */}
+        <div className="@container mb-2 px-1 pt-1 sm:mb-3 sm:px-0 sm:pt-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className={cn(SEG_GROUP, 'order-1')}>
               {EXCHANGES.map((ex) => {
                 const isNxt = ex === 'NXT';
                 return (
@@ -432,18 +442,15 @@ export default function StockChartSection({ code }: Props) {
                     type="button"
                     onClick={() => !isNxt && setExchange(ex)}
                     disabled={isNxt}
+                    aria-pressed={exchange === ex && !isNxt}
                     className={cn(
-                      'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                      exchange === ex && !isNxt
-                        ? 'bg-accent text-foreground font-semibold shadow-sm ring-1 ring-border/50'
-                        : isNxt
-                          ? 'cursor-not-allowed text-muted-foreground/60'
-                          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                      segItemClass(exchange === ex && !isNxt),
+                      isNxt && 'cursor-not-allowed text-muted-foreground/60 hover:text-muted-foreground/60',
                     )}
                   >
                     {ex}
                     {isNxt && (
-                      <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      <span className="rounded-md bg-background px-1 py-px text-[11px] font-medium leading-4 text-muted-foreground">
                         준비 중
                       </span>
                     )}
@@ -452,10 +459,32 @@ export default function StockChartSection({ code }: Props) {
               })}
             </div>
 
+            <div className="order-3 basis-full @lg:order-2 @lg:basis-auto">
+              <div className={SEG_GROUP}>
+                {CANDLE_TYPES.map((ct) => (
+                  <button
+                    key={ct.value}
+                    type="button"
+                    onClick={() => setCandleType(ct.value)}
+                    aria-pressed={candleType === ct.value}
+                    className={segItemClass(candleType === ct.value)}
+                  >
+                    {ct.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => setShowIndicators(!showIndicators)}
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              aria-expanded={showIndicators}
+              className={cn(
+                'order-2 ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium transition-colors @lg:order-3',
+                showIndicators
+                  ? 'bg-accent text-foreground'
+                  : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
             >
               <SlidersHorizontal size={14} />
               <span>지표 설정</span>
@@ -463,33 +492,14 @@ export default function StockChartSection({ code }: Props) {
             </button>
           </div>
 
-          {/* 2행: 봉 타입 탭 */}
-          <div className="flex gap-1">
-            {CANDLE_TYPES.map((ct) => (
-              <button
-                key={ct.value}
-                type="button"
-                onClick={() => setCandleType(ct.value)}
-                className={cn(
-                  'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                  candleType === ct.value
-                    ? 'bg-accent text-foreground font-semibold shadow-sm ring-1 ring-border/50'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
-              >
-                {ct.label}
-              </button>
-            ))}
-          </div>
-
           {/* 보조지표 설정 영역 */}
           {showIndicators && (
-            <div className="flex flex-col gap-2 rounded-lg border border-border/40 bg-muted/10 p-2.5">
-              {/* 이평선 + BB (오버레이 그룹) */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="w-12 text-xs font-medium text-muted-foreground">오버레이</span>
-                <div className="flex items-center gap-1">
-                  <span className="mr-1 text-[10px] text-muted-foreground">MA</span>
+            <div className="mt-2.5 flex flex-col gap-2.5 border-t border-border/70 pt-2.5">
+              {/* 이평선 + BB + 툴팁 (오버레이 그룹) */}
+              <div className="flex flex-col gap-1.5 @lg:flex-row @lg:items-center @lg:gap-3">
+                <span className="text-xs font-medium text-muted-foreground @lg:w-14">오버레이</span>
+                <div className={cn(SEG_GROUP, 'self-start @lg:self-auto')}>
+                  <span className="px-1.5 text-[11px] font-medium text-muted-foreground">MA</span>
                   {MA_PERIODS.map((p) => (
                     <ToggleBtn
                       key={p}
@@ -500,11 +510,11 @@ export default function StockChartSection({ code }: Props) {
                       {p}
                     </ToggleBtn>
                   ))}
-                  <div className="mx-1 h-3 w-px bg-border/60" />
+                  <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
                   <ToggleBtn active={indicators.bb} onClick={() => toggleFlag('bb')} accentColor="#6366f1">
                     BB
                   </ToggleBtn>
-                  <div className="mx-1 h-3 w-px bg-border/60" />
+                  <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
                   <ToggleBtn active={indicators.tooltip} onClick={() => toggleFlag('tooltip')}>
                     툴팁
                   </ToggleBtn>
@@ -512,9 +522,9 @@ export default function StockChartSection({ code }: Props) {
               </div>
 
               {/* 서브 패널 지표 */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="w-12 text-xs font-medium text-muted-foreground">하단지표</span>
-                <div className="flex flex-wrap gap-1">
+              <div className="flex flex-col gap-1.5 @lg:flex-row @lg:items-center @lg:gap-3">
+                <span className="text-xs font-medium text-muted-foreground @lg:w-14">하단지표</span>
+                <div className={cn(SEG_GROUP, 'flex-wrap self-start @lg:self-auto')}>
                   <ToggleBtn active={indicators.volume} onClick={() => toggleFlag('volume')}>
                     VOL
                   </ToggleBtn>
@@ -538,7 +548,7 @@ export default function StockChartSection({ code }: Props) {
 
         {/* 차트 */}
         {loading ? (
-          <div className="h-[450px] md:h-[590px] w-full animate-pulse rounded-xl bg-muted" />
+          <div className="h-[450px] md:h-[590px] w-full animate-pulse rounded-lg bg-muted" />
         ) : candles.length > 0 ? (
           <CandleChart
             candles={candles}
@@ -551,34 +561,38 @@ export default function StockChartSection({ code }: Props) {
             credit={creditPoints}
           />
         ) : (
-          <div className="flex h-[400px] items-center justify-center text-muted-foreground">
+          <div className="flex h-[400px] items-center justify-center text-sm text-muted-foreground">
             {exchange} 데이터가 없습니다.
           </div>
         )}
-      </div>
+      </Card>
 
       {/* ── 메모 모달 ────────────────────────────────────────────────────────────── */}
       {selectedDate && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center"
           onClick={() => { setSelectedDate(null); setMemoInput(''); }}
         >
           <div
-            className="w-full rounded-t-2xl border border-border bg-card px-5 pb-8 pt-5 shadow-2xl sm:mx-4 sm:max-w-sm sm:rounded-2xl sm:pb-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedDate} 메모`}
+            className="w-full rounded-t-xl border border-border bg-card px-5 pb-8 pt-4 shadow-lg sm:mx-4 sm:max-w-sm sm:rounded-xl sm:pb-5 sm:pt-5"
             onClick={(e) => e.stopPropagation()}
           >
             {/* 모바일 드래그 핸들 */}
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border sm:hidden" />
 
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-muted-foreground">메모</p>
-                <p className="text-base font-semibold text-foreground">{selectedDate}</p>
+                <p className="text-base font-semibold tabular-nums text-foreground">{selectedDate}</p>
               </div>
               <button
                 type="button"
                 onClick={() => { setSelectedDate(null); setMemoInput(''); }}
-                className="rounded-xl p-2 text-muted-foreground active:bg-accent"
+                aria-label="닫기"
+                className="-mr-1.5 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <X size={18} />
               </button>
@@ -589,20 +603,20 @@ export default function StockChartSection({ code }: Props) {
               onChange={(e) => setMemoInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveMemo(); }}
               placeholder="이 날의 메모를 입력하세요..."
-              className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
               rows={4}
               maxLength={500}
               autoFocus
             />
 
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">{memoInput.length} / 500</span>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-xs tabular-nums text-muted-foreground">{memoInput.length} / 500</span>
               <div className="flex gap-2">
                 {memoRecord[selectedDate] && (
                   <button
                     type="button"
                     onClick={() => deleteMemo(selectedDate)}
-                    className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted-foreground active:bg-destructive/10 active:text-destructive"
+                    className="h-9 rounded-lg border border-border bg-card px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
                   >
                     삭제
                   </button>
@@ -610,7 +624,7 @@ export default function StockChartSection({ code }: Props) {
                 <button
                   type="button"
                   onClick={saveMemo}
-                  className="rounded-xl bg-blue-500/20 px-5 py-2.5 text-sm font-semibold text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/30 active:bg-blue-500/30"
+                  className="h-9 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   저장
                 </button>

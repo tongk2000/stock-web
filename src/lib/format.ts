@@ -55,3 +55,25 @@ export function formatNumber(value: number | null | undefined, digits = 0): stri
     ? Math.round(value).toLocaleString()
     : value.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
+
+/**
+ * 부호를 붙인 숫자("+1,234.50" / "-1,234.50" / "0.00"). 지수 등락 폭, 순매수처럼
+ * 방향이 뜻인 값에 씁니다.
+ */
+export function formatSigned(value: number | null | undefined, digits = 0): string {
+  if (value == null || !Number.isFinite(value)) return '-';
+  const abs = Math.abs(value).toLocaleString('ko-KR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return value > 0 ? `+${abs}` : value < 0 ? `-${abs}` : abs;
+}
+
+/**
+ * 부호에 따른 등락 색 클래스(상승 `text-up`, 하락 `text-down`).
+ * 0·null은 `flat`(기본은 본문색)을 돌려줍니다.
+ */
+export function toneClass(value: number | null | undefined, flat = 'text-foreground'): string {
+  if (value == null || !Number.isFinite(value) || value === 0) return flat;
+  return value > 0 ? 'text-up' : 'text-down';
+}

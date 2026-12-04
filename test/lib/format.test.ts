@@ -4,6 +4,8 @@ import {
   formatNumber,
   formatPercent,
   formatRelativeTime,
+  formatSigned,
+  toneClass,
 } from '@/lib/format';
 
 describe('formatRelativeTime', () => {
@@ -139,5 +141,43 @@ describe('formatNumber', () => {
     expect(formatNumber(undefined)).toBe('-');
     expect(formatNumber(NaN, 2)).toBe('-');
     expect(formatNumber(Infinity)).toBe('-');
+  });
+});
+
+describe('formatSigned', () => {
+  it('양수에는 +, 음수에는 -를 붙이고 천단위 콤마를 넣는다', () => {
+    expect(formatSigned(7668)).toBe('+7,668');
+    expect(formatSigned(-8036)).toBe('-8,036');
+  });
+
+  it('0에는 부호를 붙이지 않는다', () => {
+    expect(formatSigned(0)).toBe('0');
+    expect(formatSigned(0, 2)).toBe('0.00');
+  });
+
+  it('digits를 주면 그 자릿수로 고정', () => {
+    expect(formatSigned(185.4, 2)).toBe('+185.40');
+    expect(formatSigned(-178.012, 2)).toBe('-178.01');
+  });
+
+  it('null·undefined·NaN·무한대는 하이픈', () => {
+    expect(formatSigned(null)).toBe('-');
+    expect(formatSigned(undefined)).toBe('-');
+    expect(formatSigned(NaN)).toBe('-');
+    expect(formatSigned(-Infinity)).toBe('-');
+  });
+});
+
+describe('toneClass', () => {
+  it('상승은 text-up, 하락은 text-down', () => {
+    expect(toneClass(0.01)).toBe('text-up');
+    expect(toneClass(-3)).toBe('text-down');
+  });
+
+  it('0·null·NaN은 보합 클래스(기본 본문색, 바꿀 수 있다)', () => {
+    expect(toneClass(0)).toBe('text-foreground');
+    expect(toneClass(null)).toBe('text-foreground');
+    expect(toneClass(NaN)).toBe('text-foreground');
+    expect(toneClass(0, 'text-muted-foreground')).toBe('text-muted-foreground');
   });
 });
