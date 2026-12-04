@@ -9,6 +9,7 @@ describe('STORAGE_KEYS 리터럴', () => {
       FAVORITES: 'stock-favorites',
       INDICATORS: 'stock-indicators',
       POST_AUTH_NEXT: 'post-auth-next',
+      RECENT_STOCKS: 'stock-recent',
     });
   });
 });

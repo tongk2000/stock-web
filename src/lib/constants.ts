@@ -46,6 +46,8 @@ export const STORAGE_KEYS = {
   INDICATORS: 'stock-indicators',
   /** OAuth 로그인 후 복귀 경로 — sessionStorage */
   POST_AUTH_NEXT: 'post-auth-next',
+  /** 최근 본 종목 목록 — localStorage */
+  RECENT_STOCKS: 'stock-recent',
 } as const;
 
 /**
@@ -78,6 +80,8 @@ export const RANKING = {
  * - COMPANY_INFO_LOOKBACK_DAYS : CompanyInfoSection의 5일/20일 고저가 계산용 캔들 lookback
  * - COMPANY_INFO_52W_MIN_CANDLES : 52주 고저가를 캔들로 계산하기 위한 최소 캔들 수 (미만이면 Naver 폴백)
  * - BATCH_PRICE_CODES          : `/api/stock/today` 단일 요청에서 허용하는 종목 수 상한
+ * - SEARCH_SUGGESTIONS         : 검색창 자동완성에 보이는 종목 수
+ * - RECENT_STOCKS              : 최근 본 종목으로 기억하는 수
  */
 export const LIMITS = {
   SEARCH_STOCKS: 10,
@@ -86,6 +90,8 @@ export const LIMITS = {
   COMPANY_INFO_LOOKBACK_DAYS: 20,
   COMPANY_INFO_52W_MIN_CANDLES: 240,
   BATCH_PRICE_CODES: 50,
+  SEARCH_SUGGESTIONS: 8,
+  RECENT_STOCKS: 8,
 } as const;
 
 /**
