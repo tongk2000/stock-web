@@ -90,12 +90,12 @@
 - FOUC(테마 깜빡임) 방지는 `app/layout.tsx`의 `<head>` 인라인 스크립트 몫이다. `ThemeProvider`는 하이드레이션 뒤의 토글·저장만 한다. 스크립트가 `STORAGE_KEYS.THEME`을 주입하니 그 값을 바꾸지 않는다([lib 안내](../lib/CLAUDE.md)).
 - `'use client'`는 필요한 가장 작은 컴포넌트에만 붙인다. 지시어가 없는 `RankingTable`, `RankingTabs`, `GroupRankingTable`, `MarketNewsList`, `GroupTopCard`, `PostCard`, `SearchForm`, `DiscussionSearchForm`, `TabStatus`, `layout/PageShell.tsx`, `layout/SiteFooter.tsx`, `market/parts.tsx`, `market/Sparkline.tsx`, `ui/card.tsx`, `ui/button.tsx`는 서버 페이지가 import하니 훅·이벤트 핸들러를 넣지 않는다.
 - `StockChartSection`의 지표 설정은 마운트 뒤 effect에서 읽고(`initialized`) 읽기 전에는 저장하지 않는다. 첫 렌더에서 localStorage를 읽으면 하이드레이션이 어긋난다.
-- 높이·폭 약속: `AppHeader`(데스크톱) `h-14` = `LeftNav` `sm:top-14`, `AppHeader`의 브랜드 칸 `w-60` = `LeftNav` `sm:w-60`, `BottomBar` `h-16` = `<body>`의 `pb-16`(`app/layout.tsx`).
+- 높이·폭 약속: `AppHeader`(데스크톱) `h-14` = `LeftNav` `sm:top-14`, `AppHeader`의 브랜드 칸 `w-60` = `LeftNav` `sm:w-60`, `BottomBar`의 전체 높이 = `<body>`의 아래 패딩 = `--bottom-bar-height`(`app/globals.css`: 위 여백 8px + 입력 줄 48px + `--bottom-bar-pad`. `--bottom-bar-pad`는 홈 인디케이터만큼, 없어도 16px).
 - **메뉴는 묶음으로 둔다**(`LeftNav`의 `navGroups`: 홈 / 시장 / 랭킹 / 커뮤니티, 그 아래 관심 종목·최근 본 종목). 2026-12-04 사용자: "메뉴가 전반적으로 구조가 잘 잡힌 모양새가 아니야". 전에는 홈·지수·시장지표·랭킹(하위에 업종·테마·토론 핫까지)·뉴스·토론방이 한 줄로 섞여 있었다. 새 페이지는 맞는 묶음에 넣고, 하위 메뉴(들여쓰기)를 다시 만들지 않는다. 선택 표시는 `activeNavHref`가 가장 긴 경로 하나만 고른다.
 - **긴 목록은 무한 스크롤이 아니라 쪽 번호로 나눈다**(`ui/pagination.tsx`). 2026-12-04 사용자: "무한 스크롤 말고 페이징 처리는 어때?". 주소가 있는 목록(토론 게시판, 테마)은 쪽 번호를 쿼리(`?page=`)에 두고 링크로, 탭 안의 목록(종목 토론방)은 상태로 두고 버튼으로 옮긴다. 무한 스크롤 훅(`useInfiniteScroll`)은 지웠다.
 - 토론방(`DiscussionSection`)의 실시간 INSERT는 1쪽을 볼 때만 목록 앞에 붙이고(쪽 크기를 넘는 끝은 잘라 낸다), 다른 쪽에서는 `newCount`만 올려 '새 글 n개 보기'로 알린다. 실시간 콜백은 `pageRef`·`postsRef`로 지금 쪽과 목록을 읽는다(구독은 방마다 한 번).
 - **토론 화면은 `discussion/parts.tsx`의 부품으로 맞춘다**(아바타 + 작성자 줄 → 본문 → 반응). 글 목록·토론방·댓글·글 상세가 같은 모양이어야 한다. 프로필 사진이 없어 아바타는 닉네임 첫 글자와 해시로 고른 색이다(같은 닉네임은 늘 같은 색).
-- 데스크톱 헤더는 스크롤해도 늘 보인다(2026-12-04까지는 아래로 스크롤하면 숨었고 그때마다 사이드바가 위아래로 움직였다). 스크롤로 숨는 것은 모바일 `BottomBar`뿐이다. 모바일 머리는 고정하지 않아 스크롤과 함께 올라간다. 모바일 머리는 두 줄이다(위: 브랜드와 장 상태, 아래: 가로로 미는 지수 띠). 한 줄에 브랜드와 지수 둘을 같이 두면 실기기(2026-12-04, 사용자 화면)에서 폭이 모자라 '코스피' 글자가 잘렸고 상태 표시줄에 바짝 붙어 보였다. 위쪽에는 `env(safe-area-inset-top)`만큼 더 띄운다.
+- 데스크톱 헤더는 스크롤해도 늘 보인다(2026-12-04까지는 아래로 스크롤하면 숨었고 그때마다 사이드바가 위아래로 움직였다). 스크롤로 숨는 것은 모바일 `BottomBar`뿐이다. 모바일 머리는 고정하지 않아 스크롤과 함께 올라간다. 모바일 머리는 두 줄이다(위: 브랜드와 장 상태, 아래: 가로로 미는 지수 띠). 한 줄에 브랜드와 지수 둘을 같이 두면 실기기(2026-12-04, 사용자 화면)에서 폭이 모자라 '코스피' 글자가 잘렸고 상태 표시줄에 바짝 붙어 보였다. 맨 위는 20px에 `env(safe-area-inset-top)`을 더해 비워 둔다: iOS가 상태 표시줄 아래로 화면 위쪽을 흐리게 덮어, 머리를 바로 붙이면 브랜드가 희미하게 보인다(사용자: "상단이 너무 위에 딱 달라붙어서 ios 상단 처리 때문에 희미하게 보이는건 여전해"). 모바일에서 화면 위·아래 끝에 내용을 바짝 붙이지 않는다.
 - `CandleChart`는 종목(`StockChartSection`)과 지수(`market/IndexChart`)가 같이 쓴다. 지수에는 메모·공매도·신용잔고가 없으니 그 props 없이도 깨지지 않게 둔다. `IndexChart`의 `INDICATORS`는 모듈 상수다(렌더마다 새 객체면 차트가 다시 만들어진다).
 
 ## 파일

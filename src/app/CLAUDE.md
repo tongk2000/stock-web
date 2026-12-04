@@ -40,7 +40,7 @@ App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기�
 | 재무 탭(`?period=annual\|quarter`) | `api/stocks/[code]/finance/route.ts`의 `GET` | `lib/stock-finance.ts` `fetchFinance`. 쓰는 곳 `FinanceSection`(자체 `fetch`) |
 | 리서치 탭 | `api/stocks/[code]/research/route.ts`의 `GET` | `lib/stock-finance.ts` `fetchResearch`. 쓰는 곳 `useStockTabData` |
 | 색인 기준, 사이트맵, robots | `constants.ts`의 `ENGAGEMENT_THRESHOLD`, `sitemap.ts`의 `sitemap`, `robots.ts`의 `robots` | 글 상세 `isIndexable`과 같은 상수 |
-| Provider 순서, 테마 스크립트, 기본 메타데이터 | `layout.tsx`의 `RootLayout`, `scriptStr`, `metadata` | '지킬 것' |
+| Provider 순서, 테마 스크립트, 기본 메타데이터, 뷰포트 | `layout.tsx`의 `RootLayout`, `scriptStr`, `metadata`, `viewport` | '지킬 것' |
 | 색 토큰(캔버스·카드·브랜드 파랑·등락 색), 다크 모드 값 | `globals.css`의 `:root`, `.dark`, `@theme inline` | 쓰는 법은 [components 안내](../components/CLAUDE.md)의 '디자인 규약' |
 
 ## 지킬 것
@@ -52,6 +52,7 @@ App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기�
 - 종목 상세·검색·토론 목록·랭킹에는 `robots` 지정이 없다(색인 허용). 랭킹은 sitemap에 없다(지수·시장지표·뉴스 페이지는 있다). robots.txt는 `/auth/`만 막는다.
 - **절대 URL은 `NEXT_PUBLIC_SITE_URL`**(기본 `http://localhost:3000`). 지금 `layout.tsx`·`sitemap.ts`·`robots.ts`가 각자 `SITE_URL`을 정의하니 새로 쓸 때 같은 식으로 맞춘다.
 - **테마 플래시.** `<head>`의 인라인 스크립트 `scriptStr`이 하이드레이션 전에 localStorage의 `STORAGE_KEYS.THEME`을 읽어 `<html>`에 `light`/`dark`를 붙인다. `ThemeProvider`만 믿지 말고 이 스크립트가 살아 있는지 본다. 키는 상수로 주입되고 `<html>`에 `suppressHydrationWarning`이 있다. 리터럴은 바꾸지 않는다.
+- **`viewport-fit=cover`**(`layout.tsx`의 `viewport`). 화면 끝까지 그리고 노치·홈 인디케이터는 `env(safe-area-inset-*)`로 직접 띄운다(모바일 머리의 위, `BottomBar`의 아래, `<body>`의 좌우). 이 설정을 빼면 `env()`가 0이 되어 하단 바가 화면 끝에 붙는다.
 - **Provider 순서**(`RootLayout`): `ThemeProvider` → `AuthProvider` → `FavoritesProvider`(`useAuth`를 쓰니 Auth 안쪽) → `SidebarProvider` → `QueryProvider` → `AppHeader`, (`LeftNav`, `children`, `SiteFooter`), `BottomBar`. `QueryProvider`가 헤더까지 감싸야 헤더의 지수 띠(`IndexTicker`)와 페이지가 같은 쿼리(`market-overview`)를 나눠 쓴다.
 - **주소는 메뉴 묶음을 따른다.** 시장(`/indices`, `/indicators`, `/industries`, `/themes`, `/news`), 랭킹(`/rankings/**`), 커뮤니티(`/discussions`). 업종·테마는 2026-12-04 하루 동안 `/rankings/` 아래에 있었고 그 주소는 `next.config.ts`의 `redirects`가 새 주소로 보낸다. 새 페이지를 더하면 `components/layout/LeftNav.tsx`의 `navGroups`에도 맞는 묶음에 넣는다.
 - **페이지 틀은 `PageShell`.** 페이지에서 `<main>`과 폭을 직접 잡지 않는다(`components/layout/PageShell.tsx`). 본문 아래 `SiteFooter`가 붙으니 `min-h-screen`을 쓰면 꼬리말이 화면 밖으로 밀린다.
