@@ -117,16 +117,16 @@ Supabase 프로젝트 준비
 
 ## 자동 수집 예약표
 
-다음은 [.github/workflows](../.github/workflows)에 적힌 예약입니다. 한국 시간으로 환산했습니다. 실행 성공이나 정시 완료를 확인한 기록은 아닙니다.
+다음은 [.github/workflows](../.github/workflows)에 적힌 예약입니다. 한국 시간으로 환산했습니다. 실행 성공이나 정시 완료를 확인한 기록은 아닙니다. GitHub의 예약 실행은 몇 시간씩 늦게 시작되기도 합니다.
 
 | 작업 | 예약 | 실행 파일 | 저장 결과 |
 |---|---|---|---|
-| 일봉 수집 | 평일 16:00 | `collect_candles.py` | `stocks`, `candles` |
+| 일봉 수집 | 평일 16:17 | `collect_candles.py` | `stocks`, `candles` |
 | 재무비율 계산 | 일봉 수집 단계 성공 뒤 | `calculate_ratios.py` | `financials`의 비율 등 |
-| 기업정보 | 월요일 09:00 | `collect_company_info.py` | 종목 정보·일부 재무 정보 |
-| 재무정보 | 월요일 10:00 | `collect_financials.py` | `financials` |
-| 공매도 잔고 | 평일 18:10, 재시도 20:00 | `collect_short_balances.py` | `short_balances` |
-| 공매도 체결·신용잔고 | 평일 18:30 | `collect_kis_flows.py` | `short_sales`, `credit_balances` |
+| 기업정보 | 월요일 09:13 | `collect_company_info.py` | 종목 정보·일부 재무 정보 |
+| 재무정보 | 월요일 10:23(4조각 동시) | `collect_financials.py` | `financials` |
+| 공매도 잔고 | 평일 18:13, 재시도 20:07 | `collect_short_balances.py` | `short_balances` |
+| 공매도 체결·신용잔고 | 평일 18:37 | `collect_kis_flows.py` | `short_sales`, `credit_balances` |
 
 **cron**은 요일·시간을 쓰는 예약 표현입니다. **배치**는 자료를 한 번에 모아서 처리하는 작업입니다. 화면을 열어 놓아야 실행되는 작업이 아닙니다.
 

@@ -132,16 +132,16 @@
 
 ## 수집 작업
 
-워크플로는 `.github/workflows/`에 6개다. cron은 UTC로 적혀 있고 아래는 KST로 바꾼 값이다. 수집 스크립트는 `stock-collector/`에 있고 공용 함수(`get_supabase`, `chunked_upsert`, `fetch_all`, `fit_numeric`, 영업일 계산)는 `stock-collector/_utils.py`다. 의존성은 `stock-collector/requirements.txt`(고정 버전). 웹 배포용 워크플로는 없다(Vercel이 `main` push를 배포한다).
+워크플로는 `.github/workflows/`에 6개다. cron은 UTC로 적혀 있고 아래는 KST로 바꾼 값이다. 정각·30분은 GitHub 예약 실행이 몰려 더 밀리므로 분을 비껴 둔다. 그래도 예약 실행은 몇 시간에서 하루 가까이 밀리기도 한다(2026-11-26~12-03 일봉은 다음 날 새벽이나 장중에 돌았다). 수집 스크립트는 `stock-collector/`에 있고 공용 함수(`get_supabase`, `chunked_upsert`, `fetch_all`, `fit_numeric`, 영업일 계산)는 `stock-collector/_utils.py`다. 의존성은 `stock-collector/requirements.txt`(고정 버전). 웹 배포용 워크플로는 없다(Vercel이 `main` push를 배포한다).
 
 | 워크플로 | 스크립트 | 일정(KST) | 외부 소스 | 쓰는 테이블 | secret 이름 |
 | --- | --- | --- | --- | --- | --- |
-| `.github/workflows/collect_candles.yml`(일봉 데이터 수집) | `stock-collector/collect_candles.py`(상장사 목록 upsert → 거래소별 증분 일봉 → `refresh_ranking_views` 호출), 이어서 `stock-collector/calculate_ratios.py`(EPS·BPS·시총·PER·PBR·ROE·부채비율·배당수익률 계산) | 평일 16:00(`0 7 * * 1-5`) + 수동 | FinanceDataReader(KRX와 NXT 일봉, 상장 목록. 호스트는 라이브러리가 정한다) | `stocks`, `candles`, 머티리얼라이즈드 뷰 3개 갱신, `financials` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(워크플로가 넘기지만 `collect_candles.py`는 읽지 않는다) |
-| `.github/workflows/collect_company_info.yml`(기업 기본 정보 수집) | `stock-collector/collect_company_info.py` | 월요일 09:00(`0 0 * * 1`) + 수동 | pykrx(KRX: 시총·상장주식수·배당·외국인지분율 — KRX가 로그인을 요구해 현재 빈 결과), FinanceDataReader(업종·상장일), DART `opendart.fss.or.kr`(자본금) | `stocks`(`sector`, `listing_date`, `shares_outstanding`, `foreign_ownership_ratio`, `capital`), `financials`(`dividend`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY` |
-| `.github/workflows/collect_financials.yml`(재무 정보 수집) | `stock-collector/collect_financials.py`(최근 4분기 연결재무제표) | 월요일 10:00(`0 1 * * 1`) + 수동 | DART `opendart.fss.or.kr`(`corpCode.xml`, `fnlttSinglAcnt.json`) | `financials`(매출·영업이익·순이익·영업이익률·`equity`·`total_assets`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(이 스크립트는 필수) |
-| `.github/workflows/collect_wisereport.yml`(기업 개요 보강) | `stock-collector/collect_wisereport.py` | 월요일 12:00(`0 3 * * 1`) + 수동 | WiseReport `navercomp.wisereport.co.kr` | `stocks`(`face_value`, `float_shares`, `description`, `listing_date`, `shares_outstanding`), `financials`(`ev_ebitda`, `dividend`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
-| `.github/workflows/collect_short_balances.yml`(공매도 잔고 수집) | `stock-collector/collect_short_balances.py --mode daily/retry/backfill` | 평일 18:10 daily(T-2 영업일 1일치), 평일 20:00 retry(최근 5영업일 중 빈 날짜), 수동 실행 때 모드 선택(backfill은 최근 365일) | pykrx(KRX 공매도 잔고) | `short_balances` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
-| `.github/workflows/collect_kis_flows.yml`(공매도·신용잔고 수집, KIS) | `stock-collector/collect_kis_flows.py --mode daily/backfill` | 평일 18:30 daily(공매도 최근 14일, 신용 최근 45일), 수동 실행 때 모드 선택(backfill은 최근 365일) | 한국투자증권 Open API(`FHPST04830000`, `FHPST04760000`) | `short_sales`, `credit_balances` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `KIS_APP_KEY`, `KIS_APP_SECRET` |
+| `.github/workflows/collect_candles.yml`(일봉 데이터 수집) | `stock-collector/collect_candles.py`(상장사 목록 upsert → 거래소별 증분 일봉 → `refresh_ranking_views` 호출), 이어서 `stock-collector/calculate_ratios.py`(EPS·BPS·시총·PER·PBR·ROE·부채비율·배당수익률 계산) | 평일 16:17(`17 7 * * 1-5`) + 수동. KST 16:00 전에 돌면 오늘은 받지 않는다(`DAILY_READY_HOUR_KST`) | FinanceDataReader(KRX와 NXT 일봉, 상장 목록. 호스트는 라이브러리가 정한다) | `stocks`, `candles`, 머티리얼라이즈드 뷰 3개 갱신, `financials` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(워크플로가 넘기지만 `collect_candles.py`는 읽지 않는다) |
+| `.github/workflows/collect_company_info.yml`(기업 기본 정보 수집) | `stock-collector/collect_company_info.py` | 월요일 09:13(`13 0 * * 1`) + 수동 | pykrx(KRX: 시총·상장주식수·배당·외국인지분율 — KRX가 로그인을 요구해 현재 빈 결과), FinanceDataReader(업종·상장일), DART `opendart.fss.or.kr`(자본금) | `stocks`(`sector`, `listing_date`, `shares_outstanding`, `foreign_ownership_ratio`, `capital`), `financials`(`dividend`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY` |
+| `.github/workflows/collect_financials.yml`(재무 정보 수집) | `stock-collector/collect_financials.py`(최근 4분기 연결재무제표) | 월요일 10:23(`23 1 * * 1`) + 수동. 회사 목록을 4조각(matrix `shard`)으로 나눠 동시에 돈다 | DART `opendart.fss.or.kr`(`corpCode.xml`, `fnlttSinglAcnt.json`) | `financials`(매출·영업이익·순이익·영업이익률·`equity`·`total_assets`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(이 스크립트는 필수) |
+| `.github/workflows/collect_wisereport.yml`(기업 개요 보강) | `stock-collector/collect_wisereport.py` | 월요일 12:07(`7 3 * * 1`) + 수동 | WiseReport `navercomp.wisereport.co.kr` | `stocks`(`face_value`, `float_shares`, `description`, `listing_date`, `shares_outstanding`), `financials`(`ev_ebitda`, `dividend`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| `.github/workflows/collect_short_balances.yml`(공매도 잔고 수집) | `stock-collector/collect_short_balances.py --mode daily/retry/backfill` | 평일 18:13 daily(T-2 영업일 1일치), 평일 20:07 retry(최근 5영업일 중 빈 날짜), 수동 실행 때 모드 선택(backfill은 최근 365일) | pykrx(KRX 공매도 잔고) | `short_balances` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| `.github/workflows/collect_kis_flows.yml`(공매도·신용잔고 수집, KIS) | `stock-collector/collect_kis_flows.py --mode daily/backfill` | 평일 18:37 daily(공매도 최근 14일, 신용 최근 45일), 수동 실행 때 모드 선택(backfill은 최근 365일) | 한국투자증권 Open API(`FHPST04830000`, `FHPST04760000`) | `short_sales`, `credit_balances` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `KIS_APP_KEY`, `KIS_APP_SECRET` |
 | `.github/workflows/apply_migrations.yml`(Supabase 마이그레이션 적용) | 스크립트 없음. Supabase CLI 3.2.0으로 `supabase link` 후 `supabase db push --remote --yes` | `main`에 `supabase/migrations/**` 변경이 push될 때 + 수동 | Supabase 관리 API | 운영 DB 스키마 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`(없으면 `SUPABASE_URL`에서 프로젝트 ref를 뽑는다) |
 
 ## 설정값
@@ -198,10 +198,10 @@
 | 오늘 시세 API | `cache: 'no-store'`(항상 새로 요청) | `app/api/stock/today/route.ts`, `app/api/stock/today/[code]/route.ts` |
 | 기업정보 네이버 보강 | `no-store`, 타임아웃 1.2초 | `app/api/stocks/[code]/company-info/route.ts` |
 | 영업일 판정 | `unstable_cache`, 키 `market-trading-day`, 3600초. `getIsTradingDay`를 부르는 곳은 없다 | `lib/market.ts` |
-| 오늘 봉 폴링 | 30초. 평일 09:00-16:20 KST에만 돌고 정규장(15:30)이 끝나면 오늘 봉을 받은 뒤 멈춘다. 일봉 수집 워크플로는 16:00에 도니 16:20과 어긋난다 | `hooks/useTodayCandle.ts` |
+| 오늘 봉 폴링 | 30초. 평일 09:00-16:20 KST에만 돌고 정규장(15:30)이 끝나면 오늘 봉을 받은 뒤 멈춘다. 일봉 수집 워크플로는 16:17 예약이지만 실제로는 몇 시간씩 밀린다. 폴링이 멈춰도 페이지를 열 때 한 번은 받으므로 수집 전에도 오늘 봉이 보인다 | `hooks/useTodayCandle.ts` |
 | 홈 관심 종목 폴링 | 30초(`POLL_MS`). 시간대 제한 없음 | `components/stock/FavoriteStockPrices.tsx` |
 | TanStack Query `staleTime` | 5분. `QueryProvider`는 루트 레이아웃에 있지만 `useQuery`를 쓰는 곳은 없다(2026-11-22 grep) | `lib/query-client.ts`, `components/layout/query-provider.tsx` |
-| 머티리얼라이즈드 뷰 갱신 | 일봉 수집 직후 한 번(평일 16:00 워크플로 끝) | `stock-collector/collect_candles.py`, `20261122000001_ranking_materialized_views.sql` |
+| 머티리얼라이즈드 뷰 갱신 | 일봉 수집 직후 한 번(평일 16:17 예약 워크플로 끝) | `stock-collector/collect_candles.py`, `20261122000001_ranking_materialized_views.sql` |
 
 ## 자주 하는 작업
 

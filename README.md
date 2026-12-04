@@ -87,11 +87,11 @@ flowchart LR
 
 | 작업 | 일정 | 출처 → 테이블 |
 | --- | --- | --- |
-| 일봉·투자 지표 | 평일 16:00 | FinanceDataReader → `candles`, `stocks`, `financials`(PER·PBR·ROE 등 계산), 랭킹 뷰 갱신 |
-| 공매도·신용잔고 | 평일 18:30 | 한국투자증권 Open API → `short_sales`, `credit_balances` |
-| 기업 기본 정보 | 월 09:00 | pykrx·FinanceDataReader·DART → `stocks` |
-| 재무제표 | 월 10:00 | DART 연결재무제표 최근 4분기 → `financials` |
-| 기업개요 보강 | 월 12:00 | WiseReport → `stocks`, `financials` |
+| 일봉·투자 지표 | 평일 16:17 | FinanceDataReader → `candles`, `stocks`, `financials`(PER·PBR·ROE 등 계산), 랭킹 뷰 갱신 |
+| 공매도·신용잔고 | 평일 18:37 | 한국투자증권 Open API → `short_sales`, `credit_balances` |
+| 기업 기본 정보 | 월 09:13 | pykrx·FinanceDataReader·DART → `stocks` |
+| 재무제표 | 월 10:23 | DART 연결재무제표 최근 4분기 → `financials`(4조각 동시 실행) |
+| 기업개요 보강 | 월 12:07 | WiseReport → `stocks`, `financials` |
 
 ## 기술 스택
 
