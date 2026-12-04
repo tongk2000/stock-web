@@ -9,12 +9,12 @@
 | 구분 | 파일 | 서버 전용? |
 | --- | --- | --- |
 | 라이브러리 어댑터 | `supabase/client.ts`, `supabase/server.ts`, `supabase/normalize.ts`, `query-client.ts`(TanStack Query), `utils.ts`(`cn`) | `supabase/server.ts`만(`next/headers`) |
-| 순수 유틸 | `format.ts`, `indicators.ts`, `short-credit.ts`, `parsers.ts`, `time.ts` | 아니다 |
+| 순수 유틸 | `format.ts`, `indicators.ts`, `short-credit.ts`, `parsers.ts`, `time.ts`, `market-index.ts`의 `parse*`·`downsample` | 아니다 |
 | 상수 | `constants.ts` | 아니다 |
 | 서버 전용 조회 | `rankings.ts`(`supabase/server`), `market.ts`(`next/cache`) | 그렇다. 클라이언트 컴포넌트에서 import하지 않는다 |
-| 외부 호출 | `naver.ts`(네이버 증권, Route Handler에서만), `post-reactions.ts`(클라이언트를 인자로 받는 좋아요 쓰기) | `naver.ts`는 서버 |
+| 외부 호출 | `naver.ts`(네이버 증권, Route Handler·서버 페이지에서만), `market-index.ts`의 `fetchMarketOverview`·`fetchIndexCandles`(시장 지수), `post-reactions.ts`(클라이언트를 인자로 받는 좋아요 쓰기) | `naver.ts`와 `market-index.ts`의 `fetch*`는 서버. 타입·상수는 클라이언트도 import한다 |
 
-TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider`(`getQueryClient`, staleTime 5분)를 `app/layout.tsx`에 올리지만 `grep -rn useQuery src`는 0건이다. `useMutation`·`useInfiniteQuery`도 없다. 데이터는 `useEffect`의 `fetch`와 Supabase 호출로 가져온다.
+TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider`(`getQueryClient`, staleTime 5분)를 `app/layout.tsx`에 올린다. `useQuery`를 쓰는 곳은 시장 지수 둘뿐이다(`hooks/useMarketOverview.ts`, `components/market/IndexChart.tsx`). `useMutation`·`useInfiniteQuery`는 없고, 나머지 데이터는 `useEffect`의 `fetch`와 Supabase 호출로 가져온다.
 
 ## 어디를 볼까
 
@@ -27,7 +27,10 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 | 랭킹 상수(표 크기, 허브 미리보기, 급증 평균 일수, 토론 핫 창) | `constants.ts` `RANKING` | `rankings.ts`, `app/rankings/**` |
 | 검색·사이트맵·기업정보·일괄 시세 상한 | `constants.ts` `LIMITS` | `app/search/page.tsx`, `app/sitemap.ts`, `app/api/stock/today/route.ts` |
 | 오늘 봉 폴링 주기 | `constants.ts` `LIVE_CANDLE_POLL_MS` | `hooks/useTodayCandle.ts` |
-| 상대 시간·원화 축약·퍼센트·천단위 | `format.ts` `formatRelativeTime`, `formatKRWCompact`, `formatPercent`, `formatNumber` | 값이 없으면 `-` |
+| 상대 시간·원화 축약·퍼센트·천단위·부호 숫자 | `format.ts` `formatRelativeTime`, `formatKRWCompact`, `formatPercent`, `formatNumber`, `formatSigned` | 값이 없으면 `-` |
+| 등락 색 클래스(상승 `text-up`, 하락 `text-down`) | `format.ts` `toneClass` | 토큰은 `app/globals.css`의 `--up`·`--down`. `components/stock/TabStatus.tsx`가 재수출한다 |
+| 시장 지수: 타입, 코드·이름, 네이버 응답 정규화 | `market-index.ts` `DomesticIndex`, `MarketOverview`, `DOMESTIC_INDEX_CODES`, `INDEX_LABELS`, `isDomesticIndexCode`, `parseIndexQuote`, `parseIndexIntegration`, `parseIntraday`, `parseIndexCandles`, `downsample` | `components/market/*`, `hooks/useMarketOverview.ts` |
+| 시장 지수: 조회(국내 3종 + 해외 3종 + 달러/원, 지수 일봉) | `market-index.ts` `fetchMarketOverview`, `fetchIndexCandles` | `app/page.tsx`, `app/indices/page.tsx`, `app/api/market/indices/**`. 캐시 30·60초 |
 | KST 날짜·요일, 네이버 날짜 문자열 | `time.ts` `kstNow`, `kstToday`, `isKstWeekend`, `parseTradeDate` | '지킬 것' |
 | 이평선·볼린저·RSI·OBV | `indicators.ts` `calcMA`, `calcBB`, `calcRSI`, `calcOBV` | `components/chart/CandleChart.tsx` |
 | 일봉을 주·월봉으로 묶기 | `indicators.ts` `aggregateCandles`, `candleGroupKey` | `mergeCandles`는 이 폴더가 아니라 `components/stock/StockChartSection.tsx` 안에 있다 |
@@ -39,12 +42,12 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 | 랭킹: 섹터, 섹터 구성 종목 | `rankings.ts` `getSectorRanking`, `getSectorConstituents` | 뷰 `v_sector_ranking`, `v_daily_change` |
 | 랭킹: 시총·PER·PBR·ROE | `rankings.ts` `getValuationRanking` | 뷰 `v_latest_financials` |
 | 장 운영일 판정 | `market.ts` `getIsTradingDay` | 부르는 곳이 없다 |
-| 네이버 시세·뉴스·공시·수급 호출 | `naver.ts` `fetchNaverJson`, `isStockCode` | `app/api/stocks/[code]/{quote,flow,news,disclosures}` |
+| 네이버 시세·뉴스·공시·수급·지수 호출 | `naver.ts` `fetchNaverJson`, `NAVER_HOSTS`, `isStockCode` | `app/api/stocks/[code]/{quote,flow,news,disclosures}`, `market-index.ts`. 호스트가 셋이다(`MOBILE` 기본, `API` 지수 차트·해외 지수, `FRONT` 환율) |
 | 네이버 응답 문자열을 숫자로 | `parsers.ts` `parseInt0`, `parseFloat0`, `parseDecimalOrNull`, `parseKrwAmount` | `app/api/stock/today/**`, `app/api/stocks/[code]/**` |
 | 좋아요·싫어요 행 쓰기 | `post-reactions.ts` `addReaction`, `removeReaction` | `discussion/DiscussionSection.tsx`, `PostLikeButtons.tsx`. 토글 규칙은 호출부 |
 | Supabase 클라이언트, 조인 결과 정규화 | `supabase/server.ts` `createClient`, `supabase/client.ts` `createClient`, `supabase/normalize.ts` `firstOrNull` | '지킬 것' |
 
-테스트는 test/lib/<이름>.test.ts에 있다: constants, format, indicators, naver, parsers, short-credit, time, supabase/normalize. 아직 없는 것은 `rankings.ts`, `market.ts`, `post-reactions.ts`, `query-client.ts`, `utils.ts`, `supabase/client.ts`, `supabase/server.ts`다. 순수 함수를 고치면 그 테스트도 고친다.
+테스트는 test/lib/<이름>.test.ts에 있다: constants, format, indicators, market-index(순수 함수만), naver, parsers, short-credit, time, supabase/normalize. 아직 없는 것은 `rankings.ts`, `market.ts`, `post-reactions.ts`, `query-client.ts`, `utils.ts`, `supabase/client.ts`, `supabase/server.ts`다. 순수 함수를 고치면 그 테스트도 고친다.
 
 ## 지킬 것
 
@@ -66,10 +69,11 @@ TanStack Query는 `components/layout/query-provider.tsx`가 `QueryClientProvider
 | 파일 | 내용 |
 | --- | --- |
 | `constants.ts` | 전역 상수: `PAGE_SIZE`, `ENGAGEMENT_THRESHOLD`, `STORAGE_KEYS`, `MA_PERIODS`, `RANKING`, `LIMITS`, `LIVE_CANDLE_POLL_MS` |
-| `format.ts` | 표시 포맷: 상대 시간, 원화 축약(만·억·조), 부호 퍼센트, 천단위 |
+| `format.ts` | 표시 포맷: 상대 시간, 원화 축약(만·억·조), 부호 퍼센트, 천단위, 부호 숫자(`formatSigned`), 등락 색 클래스(`toneClass`) |
 | `indicators.ts` | 순수 지표 계산(MA, 볼린저, RSI, OBV)과 `aggregateCandles`, 묶음 키 `candleGroupKey` |
+| `market-index.ts` | 시장 지수(코스피·코스닥·코스피200, 다우·나스닥·S&P 500, 달러/원): 타입, 네이버 응답 정규화(순수), 서버 조회 `fetchMarketOverview`·`fetchIndexCandles` |
 | `market.ts` | 서버 전용. KRX 영업일 판정 `getIsTradingDay`(`unstable_cache` 1시간). 호출처 없음 |
-| `naver.ts` | 서버 전용. 네이버 모바일 증권 JSON 호출 `fetchNaverJson`(3초 타임아웃, 실패는 `null`), 종목코드 검사 |
+| `naver.ts` | 서버 전용. 네이버 증권 JSON 호출 `fetchNaverJson`(3초 타임아웃, 실패는 `null`, 호스트는 `NAVER_HOSTS`), 종목코드 검사 |
 | `parsers.ts` | 네이버 응답 문자열 파싱: 정수, 실수, 조·억 금액, 값 없음은 `null` |
 | `post-reactions.ts` | 좋아요·싫어요 행 추가·삭제. 카운트는 DB 트리거가 올린다 |
 | `query-client.ts` | TanStack `QueryClient` 생성. 서버는 매번 새로, 브라우저는 싱글톤 |

@@ -17,6 +17,7 @@
 | 차트 공매도·신용잔고 점 집계를 고친다 | `lib/short-credit.test.ts`의 `alignShortSales`, `alignCreditBalances`, `candleGroupKey` | 소스 `src/lib/short-credit.ts` |
 | Naver 응답 문자열 파싱을 고친다 | `lib/parsers.test.ts`의 `parseKrwAmount`, `parseInt0` | 소스 `src/lib/parsers.ts` |
 | KST 날짜·주말 판정을 고친다 | `lib/time.test.ts`의 `kstToday`, `isKstWeekend` | 소스 `src/lib/time.ts` |
+| 시장 지수 응답 정규화를 고친다 | `lib/market-index.test.ts`의 `parseIndexQuote`, `parseIndexIntegration`, `downsample` | 소스 `src/lib/market-index.ts`. `fetchMarketOverview`·`fetchIndexCandles`(네트워크)는 테스트하지 않는다 |
 | 종목코드 검증을 고친다 | `lib/naver.test.ts`의 `isStockCode` | 소스 `src/lib/naver.ts` |
 | Supabase 조인 결과 정규화를 고친다 | `lib/supabase/normalize.test.ts`의 `firstOrNull` | 소스 `src/lib/supabase/normalize.ts` |
 | 스토리지 키 리터럴을 건드린다 | `lib/constants.test.ts`의 `STORAGE_KEYS` | 바꾸면 기존 사용자의 저장소 값이 사라진다. 저장소 규칙 참고 |
@@ -41,8 +42,9 @@
 | 파일 | 내용 |
 | --- | --- |
 | `constants.test.ts` | `STORAGE_KEYS` 리터럴이 바뀌지 않았는지 고정 |
-| `format.test.ts` | 상대 시각, 원화 축약, 퍼센트, 천단위 표기 |
+| `format.test.ts` | 상대 시각, 원화 축약, 퍼센트, 천단위, 부호 숫자 표기와 등락 색 클래스 |
 | `indicators.test.ts` | 이동평균·볼린저밴드·RSI·OBV, 일봉의 주봉·월봉 집계(주·월·연 경계) |
+| `market-index.test.ts` | 지수 시세·요약(수급, 등락 종목 수)·분봉·일봉 응답 정규화, 점 줄이기(`downsample`), 지수 코드 검사 |
 | `naver.test.ts` | 종목코드 6자리 검증(`isStockCode`) |
 | `parsers.test.ts` | Naver 응답 문자열의 정수·실수·소수·원화 단위 파싱 |
 | `short-credit.test.ts` | 공매도·신용잔고 행 정규화(문자열 numeric), 일·주·월봉 점 맞추기(빈 날, null, 거래량 0), 주봉 묶음 키 |

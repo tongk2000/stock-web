@@ -12,14 +12,14 @@
 | `components/` | 화면 부품. `layout/`(앱 쉘), `stock/`·`chart/`·`discussion/`·`search/`, `ui/`(shadcn), `theme-provider.tsx` | [components](components/CLAUDE.md) |
 | `lib/` | 외부 API 어댑터(`supabase/`, `naver.ts`), 순수 유틸, 상수(`constants.ts`), 랭킹 쿼리 | [lib](lib/CLAUDE.md) |
 | `contexts/` | 전역 상태 Provider와 `useXxx` 훅(Auth·Favorites·Sidebar) | 이 문서 |
-| `hooks/` | 재사용 클라이언트 훅 다섯 개 | 이 문서 |
+| `hooks/` | 재사용 클라이언트 훅 여섯 개 | 이 문서 |
 | `types/` | DB 테이블·뷰의 행 타입 | 이 문서 |
 
 서버와 클라이언트는 이렇게 나눈다.
 
 - 서버 컴포넌트가 기본이다. `app/**/page.tsx`가 데이터를 읽고(`lib/supabase/server.ts`, `cookies()` 기반 세션) 메타데이터를 만든 뒤, 상호작용이 필요한 하위 트리만 클라이언트 컴포넌트에 넘긴다.
 - 클라이언트 컴포넌트(`'use client'`)는 실시간 UI, 폼, 차트, 전역 Context, 훅이다. 브라우저에서는 `lib/supabase/client.ts`의 싱글톤을 쓴다.
-- TanStack Query의 `QueryProvider`는 루트 레이아웃에 달려 있지만 `useQuery`를 쓰는 곳은 이 저장소에서 찾지 못했다(`grep` 결과 0건).
+- TanStack Query의 `QueryProvider`는 루트 레이아웃에서 헤더까지 감싼다. `useQuery`는 시장 지수에만 쓴다(`hooks/useMarketOverview.ts`, `components/market/IndexChart.tsx`). 헤더 지수 띠와 페이지가 같은 쿼리 키를 나눠 쓰려고 쓴 것이고, 나머지 데이터는 `useEffect`로 읽는다.
 
 ## 어디를 볼까
 
@@ -33,7 +33,8 @@
 | 테마(light/dark/system) 바꾸기 | `components/theme-provider.tsx`의 `useTheme`, `ThemeProvider` | `contexts/`가 아니라 `components/`에 있다. 플래시 방지는 app 안내 |
 | 다크 여부(차트 색) | `hooks/useIsDark.ts`의 `useIsDark` | 쓰는 곳 `StockChartSection` |
 | 무한 스크롤을 붙인다 | `hooks/useInfiniteScroll.ts`의 `useInfiniteScroll` | 쓰는 곳 `DiscussionFeed`, `FavoriteDiscussionFeed`, `DiscussionSection` |
-| 스크롤 방향으로 헤더·하단바 숨김 | `hooks/useScrollAtTop.ts`의 `useScrollAtTop` | 쓰는 곳 `AppHeader`, `BottomBar`, `LeftNav` |
+| 스크롤 방향으로 모바일 하단바 숨김 | `hooks/useScrollAtTop.ts`의 `useScrollAtTop` | 쓰는 곳 `BottomBar`뿐이다(2026-12-04부터 데스크톱 헤더는 늘 보인다) |
+| 시장 지수(코스피·코스닥 등)를 읽고 폴링한다 | `hooks/useMarketOverview.ts`의 `useMarketOverview` | `/api/market/indices`, 쿼리 키 `market-overview`. 쓰는 곳 `IndexTicker`, `MarketBoard`, `IndexDashboard`. 타입은 `lib/market-index.ts` |
 | 종목 상세 탭이 API 데이터를 불러온다 | `hooks/useStockTabData.ts`의 `useStockTabData` | `/api/stocks/[code]/{quote,flow,news,disclosures}`, [app 안내](app/CLAUDE.md) |
 | 오늘 캔들을 폴링한다, 장중 여부 | `hooks/useTodayCandle.ts`의 `useTodayCandle`, `isMarketOpen` | `/api/stock/today/[code]`, 주기 `LIVE_CANDLE_POLL_MS`(`lib/constants.ts`) |
 | 종목·캔들 타입 | `types/stock.ts`의 `Stock`, `Candle`, `CandleType`, `ShortSale`, `CreditBalance` | stocks, candles, short_sales, credit_balances 테이블 |
@@ -73,7 +74,8 @@
 | --- | --- |
 | `useInfiniteScroll.ts` | 센티넬이 `rootMargin`(기본 200px) 안에 들어오면 콜백을 부름(`IntersectionObserver`). `enabled`로 끈다 |
 | `useIsDark.ts` | `<html>`의 `dark` 클래스를 `MutationObserver`로 따라가는 다크 여부(차트 테마 색용) |
-| `useScrollAtTop.ts` | 스크롤 방향으로 헤더·하단바 표시 여부(`useScrollAtTop`). 최상단·위로는 표시, 아래로는 숨김(임계 5px) |
+| `useMarketOverview.ts` | 시장 요약(`/api/market/indices`) 조회·폴링(TanStack Query, 장중 30초·그 밖 5분). 서버가 읽은 값을 `initial`로 받는다 |
+| `useScrollAtTop.ts` | 스크롤 방향으로 모바일 하단바 표시 여부(`useScrollAtTop`). 최상단·위로는 표시, 아래로는 숨김(임계 5px) |
 | `useStockTabData.ts` | 종목 상세 탭이 `/api/stocks/[code]/*` 응답의 `data` 배열을 불러오는 훅(`data`·`loading`·`error`). `url`이 바뀌면 이전 요청을 abort |
 | `useTodayCandle.ts` | 오늘 캔들 폴링(`useTodayCandle`, `/api/stock/today/[code]`, `LIVE_CANDLE_POLL_MS`)과 정규장 여부(`isMarketOpen`, KST 09:00~15:30 평일) |
 

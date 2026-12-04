@@ -15,11 +15,11 @@
 
 ### `src/app/`
 
-App Router 라우트와 API. 홈·검색·종목 상세·토론·랭킹 페이지, `api/stock(s)/**`(네이버 프록시와 기업정보), 인증 콜백 흐름, 루트 `layout.tsx`(Provider 순서·테마 스크립트), `sitemap.ts`·`robots.ts`. 규칙·찾는 길·파일 표는 [그 폴더의 안내](../src/app/CLAUDE.md)에 있다.
+App Router 라우트와 API. 홈·지수·검색·종목 상세·토론·랭킹 페이지, `api/stock(s)/**`(네이버 프록시와 기업정보), `api/market/**`(시장 지수), 인증 콜백 흐름, 루트 `layout.tsx`(Provider 순서·테마 스크립트), `sitemap.ts`·`robots.ts`. 규칙·찾는 길·파일 표는 [그 폴더의 안내](../src/app/CLAUDE.md)에 있다.
 
 ### `src/components/`
 
-화면 부품. `stock/`(종목 상세 탭, 차트 영역, 랭킹 표), `discussion/`(토론방·피드·댓글·좋아요, Supabase Realtime), `chart/`(`lightweight-charts` 래퍼), `layout/`(앱 쉘), `search/`, `ui/`(shadcn). 규칙·찾는 길·파일 표는 [그 폴더의 안내](../src/components/CLAUDE.md)에 있다.
+화면 부품. `stock/`(종목 상세 탭, 차트 영역, 랭킹 표), `discussion/`(토론방·피드·댓글·좋아요, Supabase Realtime), `market/`(시장 지수), `chart/`(`lightweight-charts` 래퍼), `layout/`(앱 쉘, 페이지 틀), `search/`, `ui/`(카드·구역 제목, shadcn). 디자인 규약도 이 안내에 있다. 규칙·찾는 길·파일 표는 [그 폴더의 안내](../src/components/CLAUDE.md)에 있다.
 
 ### `src/lib/`
 
