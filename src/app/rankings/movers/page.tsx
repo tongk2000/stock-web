@@ -29,8 +29,8 @@ const TABS: { value: MoversTab; label: string }[] = [
 const VALID = new Set<MoversTab>(['gainers', 'losers', 'high_52w', 'low_52w']);
 
 const DESCRIPTIONS: Record<MoversTab, string> = {
-  gainers: '오늘 등락률이 가장 높은 종목.',
-  losers: '오늘 등락률이 가장 낮은 종목.',
+  gainers: '오늘 등락률이 가장 높은 종목. 장중에는 실시간으로 바뀝니다.',
+  losers: '오늘 등락률이 가장 낮은 종목. 장중에는 실시간으로 바뀝니다.',
   high_52w: '최근 52주(252영업일) 최고가를 경신한 종목.',
   low_52w: '최근 52주(252영업일) 최저가를 갱신한 종목.',
 };

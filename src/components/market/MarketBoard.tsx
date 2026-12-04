@@ -4,7 +4,7 @@
  * MarketBoard
  *
  * 홈의 시장 지수 구역입니다. 코스피·코스닥은 큰 카드(현재 값, 등락, 장중 추이,
- * 등락 종목 수, 투자자별 순매수), 코스피200·해외 지수·환율은 작은 타일 한 줄로 보입니다.
+ * 등락 종목 수, 투자자별 순매수), 코스피200·해외 지수는 작은 타일 한 줄로 보입니다.
  * 서버가 읽은 `initial`로 먼저 그리고 `useMarketOverview`가 이어서 폴링합니다.
  */
 
@@ -34,10 +34,10 @@ export default function MarketBoard({ initial }: { initial?: MarketOverview }) {
   }
 
   const main = data.domestic.filter((d) => MAIN_CODES.includes(d.code));
+  // 환율은 바로 아래 시장지표 줄에 있어 여기서는 뺀다
   const tiles: IndexQuote[] = [
     ...data.domestic.filter((d) => !MAIN_CODES.includes(d.code)),
     ...data.world,
-    ...(data.fx ? [data.fx] : []),
   ];
 
   return (
@@ -47,7 +47,7 @@ export default function MarketBoard({ initial }: { initial?: MarketOverview }) {
           <IndexCard key={idx.code} index={idx} />
         ))}
       </div>
-      <QuoteTiles quotes={tiles} />
+      <QuoteTiles quotes={tiles} columns={4} />
     </div>
   );
 }
@@ -98,8 +98,8 @@ export function MarketBoardSkeleton() {
           <div key={i} className={cn(cardClass, 'h-[190px] animate-pulse bg-muted/50')} />
         ))}
       </div>
-      <div className={cn(quoteTilesRow, '@3xl:grid-cols-5')}>
-        {[0, 1, 2, 3, 4].map((i) => (
+      <div className={cn(quoteTilesRow, '@3xl:grid-cols-4')}>
+        {[0, 1, 2, 3].map((i) => (
           <div key={i} className={cn(cardClass, 'h-[82px] min-w-36 shrink-0 animate-pulse bg-muted/50 @3xl:min-w-0')} />
         ))}
       </div>

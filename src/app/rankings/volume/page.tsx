@@ -38,7 +38,7 @@ export default async function VolumeRankingPage({
         title="거래량 랭킹"
         description={
           current === 'value'
-            ? '오늘 거래대금(종가 × 거래량)이 큰 종목 순.'
+            ? '오늘 거래대금이 큰 종목 순. 장중에는 실시간으로 바뀝니다.'
             : `오늘 거래량 ÷ 직전 ${RANKING.VOLUME_SURGE_LOOKBACK_DAYS}영업일 평균이 높은 순.`
         }
       />

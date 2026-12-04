@@ -6,11 +6,15 @@
  *
  * Supabase view (v_daily_change / v_latest_financials / v_52w_extremes)는
  * supabase/migrations/20260419000001_add_ranking_views.sql 에 정의돼 있습니다.
+ *
+ * 거래대금·상승률·하락률은 네이버의 실시간 목록(`lib/naver-stocks.ts`)을 먼저 쓰고,
+ * 받지 못했을 때만 DB 뷰(일봉 수집 뒤에야 바뀐다)로 돌아갑니다. 나머지는 DB 뷰입니다.
  */
 
 import { createClient } from '@/lib/supabase/server';
 import { RANKING } from '@/lib/constants';
 import { formatKRWCompact, formatNumber, formatPercent } from '@/lib/format';
+import { fetchLiveStocks, liveToRankingRows } from '@/lib/naver-stocks';
 import type { RankingTableRow } from '@/components/stock/RankingTable';
 import type {
   DailyChangeRow,
@@ -48,6 +52,12 @@ export async function getVolumeRanking(
   tab: VolumeTab,
   limit: number = RANKING.PAGE_SIZE,
 ): Promise<RankingTableRow[]> {
+  if (tab === 'value') {
+    // 장중에도 움직이는 네이버 목록이 먼저. 실패하면 아래 DB 뷰
+    const live = await fetchLiveStocks('value', limit);
+    if (live) return liveToRankingRows(live, 'value');
+  }
+
   const supabase = await createClient();
 
   if (tab === 'value') {
@@ -127,6 +137,12 @@ export async function getMoversRanking(
   tab: MoversTab,
   limit: number = RANKING.PAGE_SIZE,
 ): Promise<RankingTableRow[]> {
+  if (tab === 'gainers' || tab === 'losers') {
+    // 장중에도 움직이는 네이버 목록이 먼저. 실패하면 아래 DB 뷰
+    const live = await fetchLiveStocks(tab === 'gainers' ? 'up' : 'down', limit);
+    if (live) return liveToRankingRows(live, 'changeRate');
+  }
+
   const supabase = await createClient();
 
   if (tab === 'gainers' || tab === 'losers') {

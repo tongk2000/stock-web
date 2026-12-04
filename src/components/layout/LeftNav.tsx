@@ -3,7 +3,7 @@
 /**
  * LeftNav
  *
- * 왼쪽 사이드바 내비게이션입니다(메뉴 · 즐겨찾기 · 테마).
+ * 왼쪽 사이드바 내비게이션입니다(메뉴 · 즐겨찾기 · 최근 본 종목 · 테마).
  *
  * - 데스크톱: 항상 표시 (sticky, top-14 = AppHeader 높이만큼 내려옴). 계정은 AppHeader에 있다
  * - 모바일: 기본 숨김, BottomBar 메뉴 버튼으로 여는 드로어. 드로어 머리에 브랜드, 그 아래 계정
@@ -15,7 +15,9 @@ import { usePathname } from 'next/navigation';
 import {
   Home,
   LineChart,
+  Globe,
   Trophy,
+  Newspaper,
   MessageSquare,
   X,
   Monitor,
@@ -31,6 +33,7 @@ import { useTheme } from '@/components/theme-provider';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { removeRecentStock, useRecentStocks } from '@/hooks/useRecentStocks';
 import { Brand } from '@/components/layout/AppHeader';
 
 type NavItem = {
@@ -43,6 +46,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { href: '/', label: '홈', icon: Home },
   { href: '/indices', label: '지수', icon: LineChart },
+  { href: '/indicators', label: '시장지표', icon: Globe },
   {
     href: '/rankings',
     label: '랭킹',
@@ -51,11 +55,13 @@ const navItems: NavItem[] = [
       { href: '/rankings/volume', label: '거래량' },
       { href: '/rankings/float-volume', label: '유동물량 대비' },
       { href: '/rankings/movers', label: '등락률' },
-      { href: '/rankings/sectors', label: '섹터' },
+      { href: '/rankings/industries', label: '업종' },
+      { href: '/rankings/themes', label: '테마' },
       { href: '/rankings/trending', label: '토론 핫' },
       { href: '/rankings/valuation', label: '가치·시총' },
     ],
   },
+  { href: '/news', label: '뉴스', icon: Newspaper },
   { href: '/discussions', label: '토론방', icon: MessageSquare },
 ];
 
@@ -73,6 +79,7 @@ export function LeftNav() {
   const { favorites, removeFavorite } = useFavorites();
   const { isOpen, close } = useSidebar();
   const { user, nickname, loading, signInWithGoogle, signOut } = useAuth();
+  const recentStocks = useRecentStocks();
 
   return (
     <>
@@ -251,6 +258,37 @@ export function LeftNav() {
               </div>
             )}
           </div>
+
+          {/* 최근 본 종목 (있을 때만) */}
+          {recentStocks.length > 0 && (
+            <div className="border-t border-sidebar-border p-3">
+              <p className={sectionLabel}>최근 본 종목</p>
+              <div className="space-y-0.5">
+                {recentStocks.map((stock) => (
+                  <div
+                    key={stock.code}
+                    className="group flex h-9 items-center gap-1 rounded-lg pl-3 pr-1.5 text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground sm:h-8"
+                  >
+                    <Link
+                      href={`/stocks/${stock.code}`}
+                      onClick={close}
+                      className="flex h-full min-w-0 flex-1 items-center gap-2 text-[13px]"
+                    >
+                      <span className="truncate font-medium">{stock.name}</span>
+                      <span className="shrink-0 text-[11px] tabular-nums opacity-50">{stock.code}</span>
+                    </Link>
+                    <button
+                      onClick={() => removeRecentStock(stock.code)}
+                      className="flex size-6 shrink-0 items-center justify-center rounded opacity-60 transition-opacity hover:bg-foreground/10 hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-60 sm:group-hover:hover:opacity-100"
+                      aria-label={`${stock.name} 최근 본 종목에서 지우기`}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* 테마 */}
