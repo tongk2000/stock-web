@@ -1,7 +1,7 @@
 /**
  * 업종 상세 (서버 컴포넌트)
  *
- * URL: /rankings/industries/[no] (no는 네이버 업종 번호, 숫자)
+ * URL: /industries/[no] (no는 네이버 업종 번호, 숫자)
  *
  * 업종에 속한 종목의 실시간 등락률(내림차순). 숫자가 아니거나 없는 번호면 404.
  */
@@ -45,7 +45,7 @@ export default async function IndustryDetailPage({ params }: Props) {
   return (
     <PageShell>
       <Link
-        href="/rankings/industries"
+        href="/industries"
         className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-3.5" />

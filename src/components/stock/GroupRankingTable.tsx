@@ -19,7 +19,7 @@ import type { StockGroup } from '@/lib/naver-stocks';
 
 interface Props {
   rows: StockGroup[];
-  basePath: '/rankings/industries' | '/rankings/themes';
+  basePath: '/industries' | '/themes';
   nameHeader: '업종' | '테마';
   emptyMessage?: string;
 }

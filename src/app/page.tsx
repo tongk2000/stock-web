@@ -117,13 +117,13 @@ async function GroupSection() {
   return (
     <div className="space-y-8">
       <section>
-        <SectionHeader title="업종 상위" href="/rankings/industries" />
+        <SectionHeader title="업종 상위" href="/industries" />
         <Card className="overflow-hidden">
           {industries && industries.length > 0 ? (
             <GroupTopCard
               title="업종"
-              href="/rankings/industries"
-              basePath="/rankings/industries"
+              href="/industries"
+              basePath="/industries"
               groups={industries.slice(0, size)}
             />
           ) : (
@@ -132,13 +132,13 @@ async function GroupSection() {
         </Card>
       </section>
       <section>
-        <SectionHeader title="테마 상위" href="/rankings/themes" />
+        <SectionHeader title="테마 상위" href="/themes" />
         <Card className="overflow-hidden">
           {themes && themes.length > 0 ? (
             <GroupTopCard
               title="테마"
-              href="/rankings/themes"
-              basePath="/rankings/themes"
+              href="/themes"
+              basePath="/themes"
               groups={themes.slice(0, size)}
             />
           ) : (

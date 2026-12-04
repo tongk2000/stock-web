@@ -1,7 +1,7 @@
 /**
  * 테마 상세 (서버 컴포넌트)
  *
- * URL: /rankings/themes/[no] (no는 네이버 테마 번호, 숫자)
+ * URL: /themes/[no] (no는 네이버 테마 번호, 숫자)
  *
  * 테마 설명과 소속 종목(등락률 내림차순)을 보여 준다. 종목마다 이 테마에 든 이유 한 줄이 붙어
  * `RankingTable` 대신 이 페이지 전용 목록을 그린다.
@@ -52,7 +52,7 @@ export default async function ThemeDetailPage({ params }: Props) {
   return (
     <PageShell>
       <Link
-        href="/rankings/themes"
+        href="/themes"
         className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="size-3.5" />

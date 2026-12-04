@@ -3,7 +3,8 @@
 /**
  * LeftNav
  *
- * 왼쪽 사이드바 내비게이션입니다(메뉴 · 즐겨찾기 · 최근 본 종목 · 테마).
+ * 왼쪽 사이드바 내비게이션입니다(묶음으로 나눈 메뉴 · 관심 종목 · 최근 본 종목 · 테마).
+ * 메뉴 묶음은 `navGroups`(홈 / 시장 / 랭킹 / 커뮤니티)에 있습니다.
  *
  * - 데스크톱: 항상 표시 (sticky, top-14 = AppHeader 높이만큼 내려옴). 계정은 AppHeader에 있다
  * - 모바일: 기본 숨김, BottomBar 메뉴 버튼으로 여는 드로어. 드로어 머리에 브랜드, 그 아래 계정
@@ -16,9 +17,16 @@ import {
   Home,
   LineChart,
   Globe,
-  Trophy,
+  Factory,
+  Tags,
   Newspaper,
+  Trophy,
+  BarChart3,
+  ArrowUpDown,
+  Coins,
+  Droplets,
   MessageSquare,
+  Flame,
   X,
   Monitor,
   Sun,
@@ -36,34 +44,58 @@ import { useAuth } from '@/contexts/AuthContext';
 import { removeRecentStock, useRecentStocks } from '@/hooks/useRecentStocks';
 import { Brand } from '@/components/layout/AppHeader';
 
-type NavItem = {
-  href: string;            // 부모 자체도 클릭 시 이동할 대표 경로
-  label: string;
-  icon: LucideIcon;
-  children?: { href: string; label: string }[];
-};
+type NavItem = { href: string; label: string; icon: LucideIcon };
 
-const navItems: NavItem[] = [
-  { href: '/', label: '홈', icon: Home },
-  { href: '/indices', label: '지수', icon: LineChart },
-  { href: '/indicators', label: '시장지표', icon: Globe },
+/**
+ * 메뉴 묶음. 사이트의 큰 갈래 넷(시장을 본다 · 종목을 고른다 · 이야기한다)에 홈을 더했다.
+ * 묶음 제목이 없는 첫 묶음은 홈이다. 새 페이지는 맞는 묶음에 넣고, 묶음을 더 늘리기 전에
+ * 기존 묶음에 들어가는지 먼저 본다.
+ */
+const navGroups: { title?: string; items: NavItem[] }[] = [
+  { items: [{ href: '/', label: '홈', icon: Home }] },
   {
-    href: '/rankings',
-    label: '랭킹',
-    icon: Trophy,
-    children: [
-      { href: '/rankings/volume', label: '거래량' },
-      { href: '/rankings/float-volume', label: '유동물량 대비' },
-      { href: '/rankings/movers', label: '등락률' },
-      { href: '/rankings/industries', label: '업종' },
-      { href: '/rankings/themes', label: '테마' },
-      { href: '/rankings/trending', label: '토론 핫' },
-      { href: '/rankings/valuation', label: '가치·시총' },
+    title: '시장',
+    items: [
+      { href: '/indices', label: '지수', icon: LineChart },
+      { href: '/indicators', label: '시장지표', icon: Globe },
+      { href: '/industries', label: '업종', icon: Factory },
+      { href: '/themes', label: '테마', icon: Tags },
+      { href: '/news', label: '뉴스', icon: Newspaper },
     ],
   },
-  { href: '/news', label: '뉴스', icon: Newspaper },
-  { href: '/discussions', label: '토론방', icon: MessageSquare },
+  {
+    title: '랭킹',
+    items: [
+      { href: '/rankings', label: '랭킹 모아보기', icon: Trophy },
+      { href: '/rankings/volume', label: '거래량', icon: BarChart3 },
+      { href: '/rankings/movers', label: '등락률', icon: ArrowUpDown },
+      { href: '/rankings/valuation', label: '가치·시총', icon: Coins },
+      { href: '/rankings/float-volume', label: '유동물량 대비', icon: Droplets },
+    ],
+  },
+  {
+    title: '커뮤니티',
+    items: [
+      { href: '/discussions', label: '토론', icon: MessageSquare },
+      { href: '/rankings/trending', label: '토론 인기 종목', icon: Flame },
+    ],
+  },
 ];
+
+const NAV_HREFS = navGroups.flatMap((g) => g.items.map((i) => i.href));
+
+/**
+ * 지금 주소에 해당하는 메뉴 하나. 주소가 메뉴 경로와 같거나 그 아래일 때 가장 긴 경로를 고른다
+ * (`/rankings/volume`에서는 '랭킹 모아보기'가 아니라 '거래량'). 홈은 정확히 `/`일 때만.
+ */
+function activeNavHref(pathname: string): string | null {
+  let best: string | null = null;
+  for (const href of NAV_HREFS) {
+    const match = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+    if (match && (best === null || href.length > best.length)) best = href;
+  }
+  return best;
+}
 
 const themeOptions = [
   { value: 'system' as const, label: '시스템', icon: Monitor },
@@ -80,6 +112,7 @@ export function LeftNav() {
   const { isOpen, close } = useSidebar();
   const { user, nickname, loading, signInWithGoogle, signOut } = useAuth();
   const recentStocks = useRecentStocks();
+  const activeHref = activeNavHref(pathname);
 
   return (
     <>
@@ -159,63 +192,41 @@ export function LeftNav() {
             </div>
           )}
 
-          {/* 메뉴 */}
-          <nav className="space-y-0.5 p-3">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-              // 하위 메뉴에 들어가 있으면 부모는 글자색만, 채움은 하위 항목이 갖는다
-              const isExact = pathname === item.href;
-
-              return (
-                <div key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={close}
-                    className={cn(
-                      'flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors sm:h-9',
-                      isActive && (isExact || !item.children)
-                        ? 'bg-primary/10 text-primary'
-                        : isActive
-                          ? 'text-primary hover:bg-sidebar-accent'
-                          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground',
-                    )}
-                  >
-                    <Icon className="size-[18px] shrink-0" />
-                    {item.label}
-                  </Link>
-
-                  {item.children && (
-                    <div className="my-0.5 ml-[1.3rem] space-y-0.5 border-l border-sidebar-border pl-2.5">
-                      {item.children.map((child) => {
-                        const childActive = pathname.startsWith(child.href);
-                        return (
-                          <Link
-                            key={child.href}
-                            href={child.href}
-                            onClick={close}
-                            className={cn(
-                              'flex h-9 items-center rounded-md px-2.5 text-[13px] transition-colors sm:h-8',
-                              childActive
-                                ? 'bg-primary/10 font-semibold text-primary'
-                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
-                            )}
-                          >
-                            {child.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+          {/* 메뉴: 묶음마다 작은 제목과 항목들 */}
+          <nav className="space-y-4 p-3" aria-label="주 메뉴">
+            {navGroups.map((group) => (
+              <div key={group.title ?? 'home'}>
+                {group.title && <p className={sectionLabel}>{group.title}</p>}
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = item.href === activeHref;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={close}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors sm:h-[34px]',
+                          isActive
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                        )}
+                      >
+                        <Icon className="size-[18px] shrink-0" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </nav>
 
           {/* 즐겨찾기 */}
           <div className="border-t border-sidebar-border p-3">
-            <p className={sectionLabel}>즐겨찾기</p>
+            <p className={sectionLabel}>관심 종목</p>
 
             {favorites.length === 0 ? (
               <p className="px-3 py-1 text-xs leading-relaxed text-muted-foreground/80">

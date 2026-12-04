@@ -2,7 +2,7 @@
  * 업종 랭킹 (서버 컴포넌트)
  *
  * 네이버 증권 업종 분류(79개) 기준, 장중 실시간 평균 등락률.
- * 탭: gainers(상승률순, 기본) / losers(하락률순). 행을 누르면 `/rankings/industries/[no]`.
+ * 탭: gainers(상승률순, 기본) / losers(하락률순). 행을 누르면 `/industries/[no]`.
  */
 
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
@@ -39,7 +39,7 @@ export default async function IndustriesRankingPage({
         description="네이버 증권 업종 분류 기준, 장중 실시간 평균 등락률. 업종을 누르면 소속 종목을 볼 수 있습니다."
       />
 
-      <RankingTabs basePath="/rankings/industries" current={current} tabs={TABS} />
+      <RankingTabs basePath="/industries" current={current} tabs={TABS} />
 
       {rows === null ? (
         <Card>
@@ -48,7 +48,7 @@ export default async function IndustriesRankingPage({
       ) : (
         <GroupRankingTable
           rows={rows}
-          basePath="/rankings/industries"
+          basePath="/industries"
           nameHeader="업종"
           emptyMessage="업종 데이터가 없습니다."
         />

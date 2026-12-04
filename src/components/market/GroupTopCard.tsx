@@ -17,7 +17,7 @@ interface Props {
   title: '업종' | '테마';
   href: string;
   groups: StockGroup[];
-  basePath: '/rankings/industries' | '/rankings/themes';
+  basePath: '/industries' | '/themes';
 }
 
 export default function GroupTopCard({ title, groups, basePath }: Props) {

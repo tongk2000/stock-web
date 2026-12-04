@@ -3,7 +3,7 @@
  *
  * 네이버 증권 테마(265개쯤) 기준, 장중 실시간 평균 등락률.
  * 탭: gainers(상승률순, 기본) / losers(하락률순). 탭마다 상위 100개만 그린다.
- * 행을 누르면 `/rankings/themes/[no]`.
+ * 행을 누르면 `/themes/[no]`.
  */
 
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
@@ -44,7 +44,7 @@ export default async function ThemesRankingPage({
         description="네이버 증권 테마 분류 기준, 장중 실시간 평균 등락률. 테마를 누르면 소속 종목과 편입 이유를 볼 수 있습니다."
       />
 
-      <RankingTabs basePath="/rankings/themes" current={current} tabs={TABS} />
+      <RankingTabs basePath="/themes" current={current} tabs={TABS} />
 
       {rows === null ? (
         <Card>
@@ -54,7 +54,7 @@ export default async function ThemesRankingPage({
         <>
           <GroupRankingTable
             rows={rows}
-            basePath="/rankings/themes"
+            basePath="/themes"
             nameHeader="테마"
             emptyMessage="테마 데이터가 없습니다."
           />
