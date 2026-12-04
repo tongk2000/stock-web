@@ -9,6 +9,19 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/tool/cloud-setup.sh",
+            "timeout": 300,
+            "statusMessage": "클라우드 준비"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

@@ -63,6 +63,7 @@ GitHub Actions. 모두 수동 실행(`workflow_dispatch`)도 된다. secret은 �
 | --- | --- |
 | `check.sh` | 타입 검사(`tsc`), 린트 기준선, 단위 테스트, 수집 스크립트 문법(`py_compile`), 색인 검사를 차례로 돌린다. 하나라도 실패하면 멈추고 exit 1. 인자 `build`를 주면 끝에 `npm run build`도 돈다. 어느 폴더에서 불러도 된다 |
 | `lint-check.py` | `eslint -f json` 결과를 (파일, 규칙)별로 세어 기준선과 비교한다. 늘어난 오류만 실패로 본다. `--update`는 지금 상태를 기준선으로 다시 적는다 |
+| `cloud-setup.sh` | 클라우드 세션 시작 훅(`CLAUDE_CODE_REMOTE=true`일 때만): 커밋 작성자를 GitHub 계정 이메일로, lock이 바뀌었으면 `npm ci`. 로컬에서는 아무것도 하지 않는다 |
 | `lint-baseline.json` | 기존 린트 오류의 (파일, 규칙)별 개수. 줄 번호는 없다. 새 오류를 여기에 넣어 통과시키지 않는다 |
 
 ### `.claude/skills/stock-tidy/`
@@ -71,4 +72,4 @@ GitHub Actions. 모두 수동 실행(`workflow_dispatch`)도 된다. secret은 �
 | --- | --- |
 | `SKILL.md` | 정리 세션(`/stock-tidy`): 길어진 파일 나누기, 폴더 안내 줄이기, 낡은 문서·주석, 중복·죽은 코드. 동작은 바꾸지 않는다 |
 
-`docs/check-index.py`(색인 검사)와 `docs/outline.py`(소스 목차)는 [문서 안내](CLAUDE.md)에 있다. `.claude/settings.json`은 종료 훅(색인 검사)과 허용 명령을, `.claude/settings.local.json`은 그 머신의 허용 명령을 담는다.
+`docs/check-index.py`(색인 검사)와 `docs/outline.py`(소스 목차)는 [문서 안내](CLAUDE.md)에 있다. `.claude/settings.json`은 시작 훅(`tool/cloud-setup.sh`), 종료 훅(색인 검사)과 허용 명령을, `.claude/settings.local.json`은 그 머신의 허용 명령을 담는다.
