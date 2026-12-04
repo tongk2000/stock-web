@@ -47,7 +47,7 @@
 | 랭킹 표와 탭 | `stock/RankingTable.tsx` `RankingTableRow`, `stock/RankingTabs.tsx` `RankingTabs` | 행은 `lib/rankings.ts`, 실시간 목록은 `lib/naver-stocks.ts` `liveToRankingRows` |
 | 검색 입력(종목 자동완성)·폼 | `stock/StockSearch.tsx` `StockSearch`, `search/SearchForm.tsx`, `discussion/DiscussionSearchForm.tsx` | 자동완성은 `lib/recent-stocks.ts` `rankStockSuggestions`, `LIMITS.SEARCH_SUGGESTIONS`. Enter는 `/search?q=`, `/discussions?q=` |
 | 최근 본 종목(기록, 사이드바 목록) | `stock/RecentStockTracker.tsx`, `layout/LeftNav.tsx` | `hooks/useRecentStocks.ts`, `STORAGE_KEYS.RECENT_STOCKS`, `LIMITS.RECENT_STOCKS` |
-| 앱 쉘(헤더, 사이드바, 하단바, 꼬리말) | `layout/AppHeader.tsx` `Brand`, `AccountButton`, `layout/LeftNav.tsx` `navGroups`, `activeNavHref`, `themeOptions`, `layout/BottomBar.tsx` `keyboardOffset`, `layout/SiteFooter.tsx` | 배치는 `app/layout.tsx`. 계정은 데스크톱은 헤더, 모바일은 드로어. 메뉴는 홈·지수·시장지표·랭킹(하위: 거래량·유동물량 대비·등락률·업종·테마·토론 핫·가치·시총)·뉴스·토론방이고 '섹터'는 뺐다. 즐겨찾기 아래에 '최근 본 종목' |
+| 앱 쉘(헤더, 사이드바, 하단바, 꼬리말) | `layout/AppHeader.tsx` `Brand`, `AccountButton`, `MobileMarketStatus`, `layout/LeftNav.tsx` `navGroups`, `activeNavHref`, `themeOptions`, `layout/BottomBar.tsx` `keyboardOffset`, `layout/SiteFooter.tsx` | 배치는 `app/layout.tsx`. 계정은 데스크톱은 헤더, 모바일은 드로어. 메뉴는 홈·지수·시장지표·랭킹(하위: 거래량·유동물량 대비·등락률·업종·테마·토론 핫·가치·시총)·뉴스·토론방이고 '섹터'는 뺐다. 즐겨찾기 아래에 '최근 본 종목' |
 | 페이지 틀·카드·구역 제목 | `layout/PageShell.tsx` `PageShell`, `PageHeader`, `ui/card.tsx` `Card`, `cardClass`, `SectionHeader`, `EmptyState` | '디자인 규약' |
 | 쪽 번호 줄 | `ui/pagination.tsx` `Pagination`, `CELL` | `lib/pagination.ts` `paginationItems`, `totalPagesOf`, `parsePage`. 쓰는 곳 `DiscussionFeed`, `DiscussionSection`, `app/themes/page.tsx` |
 | 헤더 지수 띠(코스피·코스닥) | `market/IndexTicker.tsx` `TICKER_CODES` | `hooks/useMarketOverview.ts`, `/api/market/indices` |
@@ -95,7 +95,7 @@
 - **긴 목록은 무한 스크롤이 아니라 쪽 번호로 나눈다**(`ui/pagination.tsx`). 2026-12-04 사용자: "무한 스크롤 말고 페이징 처리는 어때?". 주소가 있는 목록(토론 게시판, 테마)은 쪽 번호를 쿼리(`?page=`)에 두고 링크로, 탭 안의 목록(종목 토론방)은 상태로 두고 버튼으로 옮긴다. 무한 스크롤 훅(`useInfiniteScroll`)은 지웠다.
 - 토론방(`DiscussionSection`)의 실시간 INSERT는 1쪽을 볼 때만 목록 앞에 붙이고(쪽 크기를 넘는 끝은 잘라 낸다), 다른 쪽에서는 `newCount`만 올려 '새 글 n개 보기'로 알린다. 실시간 콜백은 `pageRef`·`postsRef`로 지금 쪽과 목록을 읽는다(구독은 방마다 한 번).
 - **토론 화면은 `discussion/parts.tsx`의 부품으로 맞춘다**(아바타 + 작성자 줄 → 본문 → 반응). 글 목록·토론방·댓글·글 상세가 같은 모양이어야 한다. 프로필 사진이 없어 아바타는 닉네임 첫 글자와 해시로 고른 색이다(같은 닉네임은 늘 같은 색).
-- 데스크톱 헤더는 스크롤해도 늘 보인다(2026-12-04까지는 아래로 스크롤하면 숨었고 그때마다 사이드바가 위아래로 움직였다). 스크롤로 숨는 것은 모바일 `BottomBar`뿐이다. 모바일 머리(브랜드·지수 띠)는 고정하지 않아 스크롤과 함께 올라간다.
+- 데스크톱 헤더는 스크롤해도 늘 보인다(2026-12-04까지는 아래로 스크롤하면 숨었고 그때마다 사이드바가 위아래로 움직였다). 스크롤로 숨는 것은 모바일 `BottomBar`뿐이다. 모바일 머리는 고정하지 않아 스크롤과 함께 올라간다. 모바일 머리는 두 줄이다(위: 브랜드와 장 상태, 아래: 가로로 미는 지수 띠). 한 줄에 브랜드와 지수 둘을 같이 두면 실기기(2026-12-04, 사용자 화면)에서 폭이 모자라 '코스피' 글자가 잘렸고 상태 표시줄에 바짝 붙어 보였다. 위쪽에는 `env(safe-area-inset-top)`만큼 더 띄운다.
 - `CandleChart`는 종목(`StockChartSection`)과 지수(`market/IndexChart`)가 같이 쓴다. 지수에는 메모·공매도·신용잔고가 없으니 그 props 없이도 깨지지 않게 둔다. `IndexChart`의 `INDICATORS`는 모듈 상수다(렌더마다 새 객체면 차트가 다시 만들어진다).
 
 ## 파일

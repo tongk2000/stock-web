@@ -34,7 +34,7 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `AppHeader.tsx` | 상단 머리: 데스크톱은 브랜드·검색·지수 띠·계정(고정), 모바일은 브랜드·지수 띠. `Brand` |
+| `AppHeader.tsx` | 상단 머리: 데스크톱은 브랜드·검색·지수 띠·계정(고정), 모바일은 두 줄(브랜드·장 상태 / 가로로 미는 지수 띠). `Brand` |
 | `BottomBar.tsx` | 모바일 하단 바(검색, 메뉴). 키보드가 오르면 위로 이동 |
 | `LeftNav.tsx` | 사이드바: 묶음 메뉴(`navGroups`: 홈 / 시장 / 랭킹 / 커뮤니티), 관심 종목, 최근 본 종목(`useRecentStocks`, 지우기 버튼), 테마. 모바일은 드로어(브랜드·계정 포함) |
 | `PageShell.tsx` | 페이지 본문 틀 `PageShell`(폭·여백)과 제목 줄 `PageHeader` |
@@ -48,7 +48,7 @@
 | `IndexChart.tsx` | 지수 캔들 차트(일·주·월봉, `CandleChart` 재사용, 오늘 봉을 현재 값으로 맞춤) |
 | `IndexDashboard.tsx` | 지수 페이지 본문: 지수 고르기, 현재 값·차트, 시세 요약, 투자자별 순매수, 등락 종목, 해외 지수·환율 |
 | `GroupTopCard.tsx` | 홈의 업종·테마 상위 행 목록(`GroupTopCard`, 순위·이름·상승/하락 수·등락률). 카드 없이 행만, 서버 컴포넌트 |
-| `IndexTicker.tsx` | 헤더 지수 띠(코스피·코스닥 값과 등락률) |
+| `IndexTicker.tsx` | 헤더 지수 띠(코스피·코스닥 값과 등락률. `extended`면 코스피200·달러/원까지, 모바일 머리가 쓴다) |
 | `IndicatorBoard.tsx` | 시장지표 페이지 본문: 대표 지표 타일 줄 + 묶음별(환율·금리·에너지·금속·미국 지수·아시아·유럽 지수) 표. `useMarketIndicators`로 1분마다 갱신 |
 | `IndicatorStrip.tsx` | 시장지표 요약 타일: 홈 줄 `IndicatorStrip`(폴링)과 상태 없는 `IndicatorTile`·`IndicatorTiles` |
 | `MarketBoard.tsx` | 홈 시장 지수 구역(코스피·코스닥 카드, 코스피200·해외 지수·환율 타일)과 스켈레톤 |
