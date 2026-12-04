@@ -12,7 +12,7 @@
 | `components/` | 화면 부품. `layout/`(앱 쉘), `market/`·`stock/`·`chart/`·`discussion/`·`search/`, `ui/`(shadcn), `theme-provider.tsx` | [components](components/CLAUDE.md) |
 | `lib/` | 외부 API 어댑터(`supabase/`, `naver.ts`와 네이버 응답을 정규화하는 `naver-stocks.ts`·`market-indicators.ts`·`stock-summary.ts`·`stock-finance.ts`), 순수 유틸, 상수(`constants.ts`), 랭킹 쿼리 | [lib](lib/CLAUDE.md) |
 | `contexts/` | 전역 상태 Provider와 `useXxx` 훅(Auth·Favorites·Sidebar) | 이 문서 |
-| `hooks/` | 재사용 클라이언트 훅 아홉 개 | 이 문서 |
+| `hooks/` | 재사용 클라이언트 훅 열 개 | 이 문서 |
 | `types/` | DB 테이블·뷰의 행 타입 | 이 문서 |
 
 서버와 클라이언트는 이렇게 나눈다.
@@ -32,11 +32,12 @@
 | 모바일 사이드바 열고 닫기 | `contexts/SidebarContext.tsx`의 `useSidebar`, `SidebarProvider` | 쓰는 곳 `AppHeader`, `LeftNav` |
 | 테마(light/dark/system) 바꾸기 | `components/theme-provider.tsx`의 `useTheme`, `ThemeProvider` | `contexts/`가 아니라 `components/`에 있다. 플래시 방지는 app 안내 |
 | 다크 여부(차트 색) | `hooks/useIsDark.ts`의 `useIsDark` | 쓰는 곳 `StockChartSection` |
-| 무한 스크롤을 붙인다 | `hooks/useInfiniteScroll.ts`의 `useInfiniteScroll` | 쓰는 곳 `DiscussionFeed`, `FavoriteDiscussionFeed`, `DiscussionSection` |
+| 무한 스크롤을 붙인다 | `hooks/useInfiniteScroll.ts`의 `useInfiniteScroll` | 쓰는 곳 `DiscussionFeed`, `DiscussionSection` |
 | 스크롤 방향으로 모바일 하단바 숨김 | `hooks/useScrollAtTop.ts`의 `useScrollAtTop` | 쓰는 곳 `BottomBar`뿐이다(2026-12-04부터 데스크톱 헤더는 늘 보인다) |
 | 시장 지수(코스피·코스닥 등)를 읽고 폴링한다 | `hooks/useMarketOverview.ts`의 `useMarketOverview` | `/api/market/indices`, 쿼리 키 `market-overview`. 쓰는 곳 `IndexTicker`, `MarketBoard`, `IndexDashboard`. 타입은 `lib/market-index.ts` |
 | 시장지표(환율·금리·원자재·해외 지수)를 읽고 폴링한다 | `hooks/useMarketIndicators.ts`의 `useMarketIndicators` | `/api/market/indicators`, 쿼리 키 `market-indicators`, 1분. 쓰는 곳 `IndicatorBoard`, `IndicatorStrip`. 타입은 `lib/market-indicators.ts` |
 | 종목 요약(투자 정보·동일업종)과 호가를 읽고 폴링한다 | `hooks/useStockSummary.ts`의 `useStockSummary`, `useOrderBook` | `/api/stocks/[code]/summary`·`orderbook`, 쿼리 키 `stock-summary`·`stock-orderbook`. 쓰는 곳 `StockSummaryPanel`, `PeerCompare`, `OrderBook` |
+| 검색창·글쓰기의 종목 후보 | `hooks/useStockSuggestions.ts`의 `useStockSuggestions`, `StockSuggestion` | 순서는 `lib/recent-stocks.ts`의 `rankStockSuggestions` |
 | 최근 본 종목을 읽고 기록·지운다 | `hooks/useRecentStocks.ts`의 `useRecentStocks`, `recordRecentStock`, `removeRecentStock` | `STORAGE_KEYS.RECENT_STOCKS`. 쓰는 곳 `RecentStockTracker`(기록), `LeftNav`(목록·삭제). 목록 규칙은 `lib/recent-stocks.ts` |
 | 종목 상세 탭이 API 데이터를 불러온다 | `hooks/useStockTabData.ts`의 `useStockTabData` | `/api/stocks/[code]/{quote,flow,news,disclosures,research}`, [app 안내](app/CLAUDE.md). 재무 탭은 `FinanceSection`이 자체 `fetch` |
 | 오늘 캔들을 폴링한다, 장중 여부 | `hooks/useTodayCandle.ts`의 `useTodayCandle`, `isMarketOpen` | `/api/stock/today/[code]`, 주기 `LIVE_CANDLE_POLL_MS`(`lib/constants.ts`) |
@@ -81,6 +82,7 @@
 | `useMarketOverview.ts` | 시장 요약(`/api/market/indices`) 조회·폴링(TanStack Query, 장중 30초·그 밖 5분). 서버가 읽은 값을 `initial`로 받는다 |
 | `useRecentStocks.ts` | 최근 본 종목(`useRecentStocks`, `recordRecentStock`, `removeRecentStock`). localStorage(`STORAGE_KEYS.RECENT_STOCKS`)를 `useSyncExternalStore`로 구독하고 같은 탭의 변경은 `recent-stocks-change` 이벤트로 알린다 |
 | `useScrollAtTop.ts` | 스크롤 방향으로 모바일 하단바 표시 여부(`useScrollAtTop`). 최상단·위로는 표시, 아래로는 숨김(임계 5px) |
+| `useStockSuggestions.ts` | 입력 중인 검색어로 `stocks`에서 종목 후보 찾기(200ms 디바운스, `LIMITS.SEARCH_SUGGESTIONS`개). `StockSearch`, `PostComposer` |
 | `useStockSummary.ts` | 종목 요약(`useStockSummary`, `/api/stocks/[code]/summary`: 장중 30초·그 밖 5분)과 호가(`useOrderBook`, `/api/stocks/[code]/orderbook`: 장중 15초, 장 밖은 폴링 없음). TanStack Query |
 | `useStockTabData.ts` | 종목 상세 탭이 `/api/stocks/[code]/*` 응답의 `data` 배열을 불러오는 훅(`data`·`loading`·`error`). `url`이 바뀌면 이전 요청을 abort |
 | `useTodayCandle.ts` | 오늘 캔들 폴링(`useTodayCandle`, `/api/stock/today/[code]`, `LIVE_CANDLE_POLL_MS`)과 정규장 여부(`isMarketOpen`, KST 09:00~15:30 평일) |

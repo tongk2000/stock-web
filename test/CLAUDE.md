@@ -23,6 +23,7 @@
 | 최근 본 종목 목록·자동완성 순서를 고친다 | `lib/recent-stocks.test.ts`의 `addRecentStock`, `parseRecentStocks`, `rankStockSuggestions` | 소스 `src/lib/recent-stocks.ts` |
 | 종목 요약·호가·컨센서스 계산을 고친다 | `lib/stock-summary.test.ts`의 `parseStockSummary`, `parsePeer`, `parseKrwText`, `parseOrderBook`, `rangePosition`, `upsidePercent`, `recommLabel`, `formatKrwUnits` | 소스 `src/lib/stock-summary.ts` |
 | 종목 재무·리서치 정규화를 고친다 | `lib/stock-finance.test.ts`의 `parseFinance`, `parseResearch`, `researchUrl` | 소스 `src/lib/stock-finance.ts` |
+| 토론 아바타·종목별 글 수를 고친다 | `lib/discussion.test.ts`의 `avatarInitial`, `hashIndex`, `countPostsByStock` | 소스 `src/lib/discussion.ts` |
 | 종목코드 검증을 고친다 | `lib/naver.test.ts`의 `isStockCode` | 소스 `src/lib/naver.ts` |
 | Supabase 조인 결과 정규화를 고친다 | `lib/supabase/normalize.test.ts`의 `firstOrNull` | 소스 `src/lib/supabase/normalize.ts` |
 | 스토리지 키 리터럴을 건드린다 | `lib/constants.test.ts`의 `STORAGE_KEYS` | 바꾸면 기존 사용자의 저장소 값이 사라진다. 저장소 규칙 참고 |
@@ -47,6 +48,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | `constants.test.ts` | `STORAGE_KEYS` 리터럴(`RECENT_STOCKS` 포함)이 바뀌지 않았는지 고정 |
+| `discussion.test.ts` | 아바타 글자(공백·기호·이모지), 해시로 색 칸 고르기, 종목별 글 수 세기(동률은 최근 글 먼저) |
 | `format.test.ts` | 상대 시각, 원화 축약, 퍼센트, 천단위, 부호 숫자 표기와 등락 색 클래스 |
 | `indicators.test.ts` | 이동평균·볼린저밴드·RSI·OBV, 일봉의 주봉·월봉 집계(주·월·연 경계) |
 | `market-index.test.ts` | 지수 시세·요약(수급, 등락 종목 수)·분봉·일봉 응답 정규화, 점 줄이기(`downsample`), 지수 코드 검사 |
