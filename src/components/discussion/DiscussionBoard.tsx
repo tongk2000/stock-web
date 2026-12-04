@@ -4,19 +4,22 @@
  * DiscussionBoard
  *
  * 토론 게시판(/discussions) 본문입니다. 왼쪽은 글 피드(최신·인기 전환, 전체·관심 종목 거르기, 본문 검색,
- * 글쓰기), 오른쪽(좁은 칸에서는 피드 위의 칩 줄)은 글이 많은 종목과 내 관심 종목 토론방 바로가기입니다.
+ * 글쓰기, 쪽 번호), 오른쪽(좁은 칸에서는 피드 위의 칩 줄)은 글이 많은 종목과 내 관심 종목 토론방 바로가기입니다.
  *
- * 글이 많은 종목(`hotStocks`)은 서버 페이지가 세어 넘겨줍니다. 검색어는 URL(`?q=`)로 받습니다.
+ * 정렬·범위·검색어·쪽 번호는 주소 쿼리에 있고(`params`. 서버 페이지가 `parseBoardParams`로 읽어 넘긴다)
+ * 전환은 `boardHref`로 만든 주소로 이동합니다. 글이 많은 종목(`hotStocks`)도 서버 페이지가 세어 넘겨줍니다.
  */
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { PenLine } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { Card, SectionHeader } from '@/components/ui/card';
+import { boardHref, type BoardParams, type BoardScope, type BoardSort } from '@/lib/discussion';
 import { cn } from '@/lib/utils';
-import DiscussionFeed, { type FeedSort } from './DiscussionFeed';
+import DiscussionFeed from './DiscussionFeed';
 import DiscussionSearchForm from './DiscussionSearchForm';
 import PostComposer from './PostComposer';
 
@@ -26,26 +29,29 @@ export interface HotStock {
   count: number;
 }
 
-type Scope = 'all' | 'favorites';
-
-const SORTS: { value: FeedSort; label: string }[] = [
+const SORTS: { value: BoardSort; label: string }[] = [
   { value: 'latest', label: '최신' },
   { value: 'popular', label: '인기' },
 ];
 
-const SCOPES: { value: Scope; label: string }[] = [
+const SCOPES: { value: BoardScope; label: string }[] = [
   { value: 'all', label: '전체' },
   { value: 'favorites', label: '관심 종목' },
 ];
 
-export default function DiscussionBoard({ query, hotStocks }: { query: string; hotStocks: HotStock[] }) {
+export default function DiscussionBoard({ params, hotStocks }: { params: BoardParams; hotStocks: HotStock[] }) {
+  const router = useRouter();
   const { user, loading: authLoading, signInWithGoogle } = useAuth();
   const { favorites } = useFavorites();
-  const [sort, setSort] = useState<FeedSort>('latest');
-  const [scope, setScope] = useState<Scope>('all');
+  const { q: query, sort, scope, page } = params;
   const [composing, setComposing] = useState(false);
   // 글을 올리면 값을 올려 피드를 다시 읽게 한다
   const [reloadKey, setReloadKey] = useState(0);
+
+  // 정렬·범위를 바꾸면 1쪽부터 다시 본다. 화면 위치는 그대로 둔다
+  const setSort = (next: BoardSort) => router.push(boardHref({ ...params, sort: next, page: 1 }), { scroll: false });
+  const setScope = (next: BoardScope) =>
+    router.push(boardHref({ ...params, scope: next, page: 1 }), { scroll: false });
 
   function startWriting() {
     if (!user) {
@@ -66,8 +72,8 @@ export default function DiscussionBoard({ query, hotStocks }: { query: string; h
                 onClose={() => setComposing(false)}
                 onPosted={() => {
                   setComposing(false);
-                  setSort('latest');
-                  setScope('all');
+                  // 방금 올린 글이 맨 위에 오는 처음 상태(최신·전체·1쪽)로 돌아간다
+                  router.push(boardHref({}), { scroll: false });
                   setReloadKey((k) => k + 1);
                 }}
               />
@@ -110,7 +116,7 @@ export default function DiscussionBoard({ query, hotStocks }: { query: string; h
             <Segmented options={SORTS} value={sort} onChange={setSort} label="정렬" />
             <Segmented options={SCOPES} value={scope} onChange={setScope} label="범위" />
             <div className="w-full @xl:ml-auto @xl:w-60">
-              <DiscussionSearchForm defaultValue={query} />
+              <DiscussionSearchForm defaultValue={query} sort={sort} scope={scope} />
             </div>
           </div>
 
@@ -118,6 +124,8 @@ export default function DiscussionBoard({ query, hotStocks }: { query: string; h
             query={query}
             sort={sort}
             codes={scope === 'favorites' ? favorites.map((f) => f.code) : undefined}
+            page={page}
+            hrefForPage={(p) => boardHref({ ...params, page: p })}
             reloadKey={reloadKey}
             emptyMessage={
               scope === 'favorites'

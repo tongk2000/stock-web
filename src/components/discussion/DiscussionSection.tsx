@@ -7,8 +7,10 @@
  *   글 목록은 `PostList`(카드 한 장 안의 행 목록)이고 행은 `PostCard`와 같은 꼴: 왼쪽 아바타, 오른쪽에
  *   작성자 줄(끝에 내 글 삭제) → 본문 → 조작 줄(좋아요·싫어요·댓글 버튼, 오른쪽 끝에 글 상세 링크).
  *   펼친 댓글은 행 아래 아바타 폭만큼 들여 쓴 옅은 면(`bg-muted/40`)에 `CommentSection`을 넣는다.
- * - 첫 페이지(PAGE_SIZE.ROOM)를 즉시 로드하고, 무한 스크롤로 과거 글을 이어 붙입니다.
+ * - 한 쪽에 PAGE_SIZE.ROOM개씩 읽고 목록 아래 쪽 번호로 옮겨 다닙니다(2026-12-04까지는 무한 스크롤이었다).
+ *   탭 안이라 쪽 번호는 주소에 두지 않습니다.
  * - postgres_changes 채널로 INSERT/UPDATE/DELETE를 실시간 반영해 새로고침 없이 동기화됩니다.
+ *   새 글은 1쪽을 보고 있을 때만 목록 앞에 붙이고, 다른 쪽에서는 '새 글 n개' 알림으로 1쪽에 가게 합니다.
  * - 좋아요/싫어요는 optimistic update + 본인 글 비활성화 + 상호배타 토글 규칙을 따릅니다.
  *   (실제 카운트는 DB 트리거가 posts 테이블에 갱신하므로 클라이언트는 row만 add/remove.)
  */
@@ -26,7 +28,8 @@ import { cn } from '@/lib/utils';
 import CommentSection from './CommentSection';
 import { AuthorLine, Avatar } from './parts';
 import { PAGE_SIZE } from '@/lib/constants';
-import { useInfiniteScroll } from '@/hooks/useInfiniteScroll';
+import { totalPagesOf } from '@/lib/pagination';
+import { Pagination } from '@/components/ui/pagination';
 import { Card, EmptyState } from '@/components/ui/card';
 import { PostList, PostListSkeleton } from './PostCard';
 
@@ -64,15 +67,26 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
   const { user, nickname, signInWithGoogle } = useAuth();
   const [posts, setPosts] = useState<PostWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
+  // 쪽 번호는 방(roomId)마다 따로다. 다른 종목으로 넘어가면 1쪽부터
+  const [pageState, setPageState] = useState({ roomId, page: 1 });
+  const page = pageState.roomId === roomId ? pageState.page : 1;
+  // 이 방의 전체 글 수(쪽 번호 줄에 쓴다)와, 다른 쪽을 보는 동안 올라온 새 글 수
+  const [total, setTotal] = useState(0);
+  const [newCount, setNewCount] = useState(0);
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [likedSet, setLikedSet] = useState<Set<string>>(new Set());
   const [dislikedSet, setDislikedSet] = useState<Set<string>>(new Set());
   const [openComments, setOpenComments] = useState<Set<string>>(new Set());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
+  // 실시간 콜백(구독은 방마다 한 번 건다)에서 지금 쪽과 목록을 읽기 위한 ref
+  const pageRef = useRef(page);
+  const postsRef = useRef(posts);
+  useEffect(() => {
+    pageRef.current = page;
+    postsRef.current = posts;
+  });
 
   const toggleComments = useCallback((postId: string) => {
     setOpenComments((prev) => {
@@ -83,56 +97,40 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
     });
   }, []);
 
-  // 게시글 목록 조회 (첫 페이지)
+  // 게시글 목록 조회 (지금 쪽). 전체 글 수도 같이 읽는다
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setPosts([]);
-    setHasMore(true);
     const supabase = createClient();
+    const from = (page - 1) * PAGE_SIZE.ROOM;
     supabase
       .from('posts')
-      .select(POST_SELECT)
+      .select(POST_SELECT, { count: 'exact' })
       .eq('room_id', roomId)
       .order('created_at', { ascending: false })
-      .limit(PAGE_SIZE.ROOM)
-      .then(({ data }) => {
+      .range(from, from + PAGE_SIZE.ROOM - 1)
+      .then(({ data, count }) => {
         if (cancelled) return;
         const list = (data as PostWithAuthor[]) ?? [];
         setPosts(list);
-        setHasMore(list.length === PAGE_SIZE.ROOM);
+        setTotal(count ?? list.length);
+        if (page === 1) setNewCount(0);
         setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [roomId]);
+  }, [roomId, page]);
 
-  // 스크롤 끝에 닿으면 이전 페이지(더 오래된 글) 로드
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore || loading) return;
-    const lastPost = posts[posts.length - 1];
-    if (!lastPost) return;
-    setLoadingMore(true);
-    const supabase = createClient();
-    const { data } = await supabase
-      .from('posts')
-      .select(POST_SELECT)
-      .eq('room_id', roomId)
-      .lt('created_at', lastPost.created_at)
-      .order('created_at', { ascending: false })
-      .limit(PAGE_SIZE.ROOM);
-    const list = (data as PostWithAuthor[]) ?? [];
-    setPosts((prev) => {
-      const seen = new Set(prev.map((p) => p.id));
-      const next = list.filter((p) => !seen.has(p.id));
-      return [...prev, ...next];
-    });
-    setHasMore(list.length === PAGE_SIZE.ROOM);
-    setLoadingMore(false);
-  }, [loadingMore, hasMore, loading, posts, roomId]);
-
-  useInfiniteScroll(sentinelRef, loadMore, { enabled: hasMore });
+  // 쪽을 옮기면 목록 맨 위가 보이게 올린다(1쪽의 새 글 알림에서도 쓴다)
+  const goToPage = useCallback(
+    (next: number) => {
+      setPageState({ roomId, page: next });
+      setOpenComments(new Set());
+      listTopRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    },
+    [roomId],
+  );
 
   // 현재 유저의 좋아요 / 싫어요 목록
   useEffect(() => {
@@ -172,7 +170,14 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
             .select(POST_SELECT)
             .eq('id', payload.new.id)
             .single();
-          if (data) setPosts((prev) => [data as PostWithAuthor, ...prev]);
+          if (!data) return;
+          setTotal((t) => t + 1);
+          if (pageRef.current === 1) {
+            // 1쪽을 보고 있으면 맨 앞에 붙이고 쪽 크기를 넘는 끝은 다음 쪽으로 밀려난다
+            setPosts((prev) => [data as PostWithAuthor, ...prev].slice(0, PAGE_SIZE.ROOM));
+          } else {
+            setNewCount((n) => n + 1);
+          }
         },
       )
       .on(
@@ -197,6 +202,10 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
         'postgres_changes',
         { event: 'DELETE', schema: 'public', table: 'posts' },
         (payload) => {
+          // DELETE는 방으로 거르지 못한다. 지금 목록에 있던 글일 때만 전체 수를 줄인다
+          // (내가 지운 글은 handleDelete가 이미 목록과 수를 고쳐 여기서는 건너뛴다)
+          if (!postsRef.current.some((p) => p.id === payload.old.id)) return;
+          setTotal((t) => Math.max(0, t - 1));
           setPosts((prev) => prev.filter((p) => p.id !== payload.old.id));
         },
       )
@@ -292,6 +301,7 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
   const handleDelete = useCallback(async (postId: string) => {
     if (!user) return;
     setPosts((prev) => prev.filter((p) => p.id !== postId));
+    setTotal((t) => Math.max(0, t - 1));
     const supabase = createClient();
     await supabase.from('posts').delete().eq('id', postId).eq('user_id', user.id);
   }, [user]);
@@ -333,6 +343,22 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
           </div>
         </div>
       </Card>
+
+      {/* 목록 머리: 전체 글 수, 다른 쪽을 보는 동안 올라온 새 글 알림. 쪽을 옮기면 여기로 올라온다 */}
+      <div ref={listTopRef} className="mb-2 flex min-h-6 scroll-mt-20 items-center justify-between gap-2 px-1">
+        <p className="text-xs text-muted-foreground">
+          글 <span className="tabular-nums">{total.toLocaleString()}</span>개
+        </p>
+        {newCount > 0 && page !== 1 && (
+          <button
+            type="button"
+            onClick={() => goToPage(1)}
+            className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+          >
+            새 글 {newCount}개 보기
+          </button>
+        )}
+      </div>
 
       {/* 게시글 목록: 카드 한 장 안의 행 목록 */}
       {loading ? (
@@ -447,13 +473,12 @@ export default function DiscussionSection({ roomId, stockCode }: Props) {
             })}
           </PostList>
 
-          {hasMore && (
-            <div ref={sentinelRef} className="flex justify-center py-4">
-              {loadingMore && (
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
-              )}
-            </div>
-          )}
+          <Pagination
+            page={page}
+            totalPages={totalPagesOf(total, PAGE_SIZE.ROOM)}
+            onPageChange={goToPage}
+            className="mt-4"
+          />
         </>
       )}
     </div>

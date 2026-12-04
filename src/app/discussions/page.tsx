@@ -1,16 +1,16 @@
 /**
  * 토론 게시판 (서버 컴포넌트)
  *
- * URL: /discussions?q=...
+ * URL: /discussions?q=...&sort=popular&scope=favorites&page=2 (기본값은 생략)
  *
- * 최근 글에서 종목별 글 수를 세어 '글이 많은 종목'을 만들고, `?q=`(본문 검색어)와 함께
- * `DiscussionBoard`(클라이언트: 피드, 정렬·범위 전환, 글쓰기)에 넘깁니다.
+ * 주소 쿼리(검색어·정렬·범위·쪽 번호)를 `parseBoardParams`로 읽고, 최근 글에서 종목별 글 수를 세어
+ * '글이 많은 종목'을 만들어 `DiscussionBoard`(클라이언트: 피드, 전환, 글쓰기, 쪽 번호)에 넘깁니다.
  * 틀은 `PageShell` + `PageHeader`(검색어가 있으면 설명 줄에 결과 문구).
  */
 
 import DiscussionBoard, { type HotStock } from '@/components/discussion/DiscussionBoard';
 import { PageShell, PageHeader } from '@/components/layout/PageShell';
-import { countPostsByStock } from '@/lib/discussion';
+import { countPostsByStock, parseBoardParams } from '@/lib/discussion';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata = { title: '토론' };
@@ -43,10 +43,10 @@ async function fetchHotStocks(): Promise<HotStock[]> {
 export default async function DiscussionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; scope?: string; page?: string }>;
 }) {
-  const { q } = await searchParams;
-  const query = q?.trim() ?? '';
+  const params = parseBoardParams(await searchParams);
+  const query = params.q;
   const hotStocks = await fetchHotStocks();
 
   return (
@@ -57,7 +57,7 @@ export default async function DiscussionsPage({
           query ? <>&quot;{query}&quot; 검색 결과</> : '종목 이야기를 나누는 곳. 글은 종목마다 있는 토론방에 올라갑니다.'
         }
       />
-      <DiscussionBoard query={query} hotStocks={hotStocks} />
+      <DiscussionBoard params={params} hotStocks={hotStocks} />
     </PageShell>
   );
 }

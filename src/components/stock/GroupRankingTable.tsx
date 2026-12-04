@@ -22,6 +22,8 @@ interface Props {
   basePath: '/industries' | '/themes';
   nameHeader: '업종' | '테마';
   emptyMessage?: string;
+  /** 첫 행의 순위(쪽을 나눌 때 2쪽은 51부터). 기본 1 */
+  startRank?: number;
 }
 
 // 좁을 때는 순위·이름·등락률 세 칸, 넓을 때는 종목 수·상승/하락 열 포함
@@ -33,6 +35,7 @@ export default function GroupRankingTable({
   basePath,
   nameHeader,
   emptyMessage = '데이터가 없습니다.',
+  startRank = 1,
 }: Props) {
   if (rows.length === 0) {
     return (
@@ -68,10 +71,10 @@ export default function GroupRankingTable({
                 <span
                   className={cn(
                     'text-center text-sm tabular-nums',
-                    idx < 3 ? 'font-bold text-primary' : 'font-medium text-muted-foreground',
+                    startRank + idx <= 3 ? 'font-bold text-primary' : 'font-medium text-muted-foreground',
                   )}
                 >
-                  {idx + 1}
+                  {startRank + idx}
                 </span>
 
                 <div className="min-w-0">

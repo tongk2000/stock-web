@@ -6,9 +6,6 @@
     "src/components/discussion/CommentSection.tsx": {
       "react-hooks/set-state-in-effect": 1
     },
-    "src/components/discussion/DiscussionFeed.tsx": {
-      "react-hooks/set-state-in-effect": 1
-    },
     "src/components/discussion/DiscussionSection.tsx": {
       "react-hooks/set-state-in-effect": 2
     },

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { avatarInitial, countPostsByStock, hashIndex } from '@/lib/discussion';
+import {
+  avatarInitial,
+  boardHref,
+  countPostsByStock,
+  hashIndex,
+  parseBoardParams,
+} from '@/lib/discussion';
 
 describe('avatarInitial', () => {
   it('첫 글자를 돌려준다(영문은 대문자)', () => {
@@ -71,5 +77,49 @@ describe('countPostsByStock', () => {
   it('빈 목록과 종목코드 없는 글', () => {
     expect(countPostsByStock([], 5)).toEqual([]);
     expect(countPostsByStock([{ stock_code: '', created_at: '2026-12-04T10:00:00Z' }], 5)).toEqual([]);
+  });
+});
+
+describe('parseBoardParams', () => {
+  it('쿼리가 없으면 기본값', () => {
+    expect(parseBoardParams({})).toEqual({ q: '', sort: 'latest', scope: 'all', page: 1 });
+  });
+
+  it('아는 값만 받아들인다', () => {
+    expect(parseBoardParams({ q: ' 삼성 ', sort: 'popular', scope: 'favorites', page: '3' })).toEqual({
+      q: '삼성',
+      sort: 'popular',
+      scope: 'favorites',
+      page: 3,
+    });
+    expect(parseBoardParams({ sort: 'hot', scope: 'mine', page: 'x' })).toEqual({
+      q: '',
+      sort: 'latest',
+      scope: 'all',
+      page: 1,
+    });
+  });
+
+  it('쪽 번호가 1보다 작으면 1', () => {
+    expect(parseBoardParams({ page: '0' }).page).toBe(1);
+    expect(parseBoardParams({ page: '-2' }).page).toBe(1);
+  });
+});
+
+describe('boardHref', () => {
+  it('기본 상태는 쿼리가 없다', () => {
+    expect(boardHref({})).toBe('/discussions');
+    expect(boardHref({ sort: 'latest', scope: 'all', page: 1, q: '' })).toBe('/discussions');
+  });
+
+  it('기본값이 아닌 것만 쿼리에 넣는다', () => {
+    expect(boardHref({ sort: 'popular' })).toBe('/discussions?sort=popular');
+    expect(boardHref({ scope: 'favorites', page: 2 })).toBe('/discussions?scope=favorites&page=2');
+  });
+
+  it('검색어를 인코딩하고 parseBoardParams로 되돌릴 수 있다', () => {
+    const href = boardHref({ q: '삼성 전자&우', sort: 'popular', page: 4 });
+    const back = Object.fromEntries(new URLSearchParams(href.split('?')[1]));
+    expect(parseBoardParams(back)).toEqual({ q: '삼성 전자&우', sort: 'popular', scope: 'all', page: 4 });
   });
 });

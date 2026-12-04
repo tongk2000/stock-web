@@ -66,3 +66,50 @@ export function countPostsByStock(
     .sort((a, b) => b.count - a.count || (a.latestAt < b.latestAt ? 1 : a.latestAt > b.latestAt ? -1 : 0))
     .slice(0, Math.max(0, limit));
 }
+
+// ── 토론 게시판의 주소 쿼리 ───────────────────────────────────────
+
+export type BoardSort = 'latest' | 'popular';
+export type BoardScope = 'all' | 'favorites';
+
+/** 토론 게시판(/discussions)이 주소에 담는 상태 */
+export interface BoardParams {
+  /** 본문 검색어 */
+  q: string;
+  sort: BoardSort;
+  scope: BoardScope;
+  page: number;
+}
+
+export const DEFAULT_BOARD_PARAMS: BoardParams = { q: '', sort: 'latest', scope: 'all', page: 1 };
+
+/** 주소 쿼리를 게시판 상태로. 모르는 값은 기본값으로 돌린다 */
+export function parseBoardParams(raw: {
+  q?: string;
+  sort?: string;
+  scope?: string;
+  page?: string;
+}): BoardParams {
+  const page = Number.parseInt(raw.page ?? '', 10);
+  return {
+    q: (raw.q ?? '').trim(),
+    sort: raw.sort === 'popular' ? 'popular' : 'latest',
+    scope: raw.scope === 'favorites' ? 'favorites' : 'all',
+    page: Number.isFinite(page) && page >= 1 ? page : 1,
+  };
+}
+
+/**
+ * 게시판 상태를 주소로. 기본값(최신·전체·1쪽·검색어 없음)은 쿼리에 넣지 않아
+ * 처음 상태의 주소가 `/discussions` 그대로다.
+ */
+export function boardHref(params: Partial<BoardParams>): string {
+  const p = { ...DEFAULT_BOARD_PARAMS, ...params };
+  const query = new URLSearchParams();
+  if (p.q) query.set('q', p.q);
+  if (p.sort !== 'latest') query.set('sort', p.sort);
+  if (p.scope !== 'all') query.set('scope', p.scope);
+  if (p.page > 1) query.set('page', String(p.page));
+  const qs = query.toString();
+  return qs ? `/discussions?${qs}` : '/discussions';
+}
