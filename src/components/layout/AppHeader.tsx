@@ -6,7 +6,7 @@
  * 상단 머리입니다.
  *
  * - 데스크톱(sm+): 화면 위에 붙는 h-14 줄. 브랜드(LeftNav와 같은 폭) · 검색 · 지수 띠 · 계정
- * - 모바일: 스크롤과 함께 올라가는 얇은 줄(브랜드 · 지수 띠). 검색·메뉴는 하단 BottomBar,
+ * - 모바일: 스크롤과 함께 올라가는 두 줄(브랜드·장 상태 / 가로로 미는 지수 띠). 검색·메뉴는 하단 BottomBar,
  *   계정은 LeftNav 드로어에 있습니다.
  *
  * 데스크톱 높이 h-14(56px)는 LeftNav의 `sm:top-14`와 맞춰야 합니다.
@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { LogOut, TrendingUp, User } from 'lucide-react';
 import StockSearch from '@/components/stock/StockSearch';
 import IndexTicker from '@/components/market/IndexTicker';
+import { MarketStatus } from '@/components/market/parts';
+import { useMarketOverview } from '@/hooks/useMarketOverview';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 
@@ -41,9 +43,17 @@ export function Brand({ className, onClick }: { className?: string; onClick?: ()
 export default function AppHeader() {
   return (
     <>
-      <div className="flex h-12 items-center justify-between gap-3 border-b border-border bg-card px-3 sm:hidden">
-        <Brand />
-        <IndexTicker className="min-w-0 justify-end gap-3 overflow-hidden" />
+      {/* 모바일: 위 줄은 브랜드와 장 상태, 아래 줄은 가로로 미는 지수 띠.
+          한 줄에 같이 두면 폭이 모자라 지수 이름이 잘렸고(2026-12-04 실기기), 상태 표시줄에 바짝 붙어 보였다 */}
+      <div className="border-b border-border bg-card pt-[env(safe-area-inset-top)] sm:hidden">
+        <div className="flex h-14 items-center justify-between gap-3 px-3 pt-1.5">
+          <Brand />
+          <MobileMarketStatus />
+        </div>
+        <IndexTicker
+          extended
+          className="h-9 gap-5 overflow-x-auto border-t border-border/70 px-3 scrollbar-none"
+        />
       </div>
 
       <header className="sticky top-0 z-40 hidden h-14 border-b border-border bg-card/95 backdrop-blur-sm sm:block">
@@ -62,6 +72,14 @@ export default function AppHeader() {
       </header>
     </>
   );
+}
+
+/** 모바일 머리 오른쪽: 장중인지와 기준 시각(코스피 기준). 받기 전에는 비워 둔다 */
+function MobileMarketStatus() {
+  const { data } = useMarketOverview();
+  const kospi = data?.domestic.find((d) => d.code === 'KOSPI');
+  if (!kospi) return null;
+  return <MarketStatus status={kospi.marketStatus} tradedAt={kospi.tradedAt} />;
 }
 
 /** 헤더 오른쪽 계정 칸: 로그인 버튼, 또는 프로필과 로그아웃 */
