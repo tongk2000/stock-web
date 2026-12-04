@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseDecimalOrNull, parseFloat0, parseInt0, parseKrwAmount } from '@/lib/parsers';
+import {
+  decodeHtmlEntities,
+  parseDecimalOrNull,
+  parseFloat0,
+  parseInt0,
+  parseKrwAmount,
+} from '@/lib/parsers';
 
 describe('parseInt0', () => {
   it('콤마를 지우고 정수로 읽는다', () => {
@@ -96,5 +102,26 @@ describe('parseKrwAmount', () => {
     expect(parseKrwAmount(undefined)).toBeNull();
     expect(parseKrwAmount('')).toBeNull();
     expect(parseKrwAmount('N/A')).toBeNull();
+  });
+});
+
+describe('decodeHtmlEntities', () => {
+  it('이름 있는 엔티티를 글자로 되돌린다', () => {
+    expect(decodeHtmlEntities('&quot;안전자산&quot;…추락')).toBe('"안전자산"…추락');
+    expect(decodeHtmlEntities('A&amp;B &lt;C&gt; it&apos;s')).toBe("A&B <C> it's");
+  });
+
+  it('숫자 엔티티(10진·16진)를 되돌린다', () => {
+    expect(decodeHtmlEntities('&#39;특징주&#39;')).toBe("'특징주'");
+    expect(decodeHtmlEntities('&#x27;특징주&#x27;')).toBe("'특징주'");
+  });
+
+  it('한 번만 푼다(&amp;quot;는 &quot;가 된다)', () => {
+    expect(decodeHtmlEntities('&amp;quot;')).toBe('&quot;');
+  });
+
+  it('모르는 엔티티·범위 밖 숫자·엔티티가 아닌 &는 그대로 둔다', () => {
+    expect(decodeHtmlEntities('&unknown; R&D &#0; &#x110000;')).toBe('&unknown; R&D &#0; &#x110000;');
+    expect(decodeHtmlEntities('')).toBe('');
   });
 });

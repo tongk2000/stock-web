@@ -6,6 +6,34 @@
  * 반복해 정의하던 것을 모았습니다.
  */
 
+const HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+/**
+ * HTML 엔티티(`&quot;`, `&amp;`, `&#39;`, `&#x27;` 등)를 글자로 되돌립니다.
+ * 네이버 뉴스 제목·요약은 엔티티가 든 채로 오는데 React는 문자열을 그대로 그리므로
+ * 풀어 주지 않으면 화면에 `&quot;`가 보입니다. 모르는 엔티티는 그대로 둡니다.
+ *
+ * @example decodeHtmlEntities('&quot;안전자산&quot;…')  // '"안전자산"…'
+ */
+export function decodeHtmlEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, body: string) => {
+    if (body[0] === '#') {
+      const code = body[1].toLowerCase() === 'x'
+        ? Number.parseInt(body.slice(2), 16)
+        : Number.parseInt(body.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    }
+    return HTML_ENTITIES[body.toLowerCase()] ?? match;
+  });
+}
+
 /**
  * 콤마와 비숫자 문자를 제거하고 정수로 파싱합니다.
  * 비문자열·파싱 실패는 0을 반환 — Naver 응답이 누락 필드를 빈 문자열로 보내므로 안전합니다.

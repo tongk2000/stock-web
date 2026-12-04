@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server';
 import { fetchNaverJson, isStockCode } from '@/lib/naver';
+import { decodeHtmlEntities } from '@/lib/parsers';
 
 type NaverNewsItem = {
   id: string;
@@ -51,8 +52,8 @@ export async function GET(
     .filter((item): item is NaverNewsItem => Boolean(item))
     .map((item) => ({
       id: item.id,
-      title: item.title,
-      summary: item.body ?? null,
+      title: decodeHtmlEntities(item.title),
+      summary: item.body ? decodeHtmlEntities(item.body) : null,
       press: item.officeName,
       publishedAt: toIsoDateTime(item.datetime),
       imageUrl: item.imageOriginLink ?? null,
