@@ -1,7 +1,7 @@
 """
 상장사 일봉 수집 스크립트 (FinanceDataReader → Supabase)
 
-GitHub Actions 스케줄(평일 16:00 KST)로 실행되며,
+GitHub Actions 스케줄(평일 16:17 KST, 실제로는 몇 시간씩 밀린다)로 실행되며,
 KOSPI·KOSDAQ 전 종목의 일봉 데이터를 증분 수집합니다.
 
 흐름:
@@ -17,6 +17,7 @@ KOSPI·KOSDAQ 전 종목의 일봉 데이터를 증분 수집합니다.
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import FinanceDataReader as fdr
 
@@ -27,12 +28,19 @@ supabase = get_supabase()
 # GitHub Actions 러너(미국 리전)에서 KRX/네이버까지 왕복 지연이 크기 때문에
 # fetch만 스레드로 병렬화한다. DB 쓰기는 배치로 모아 처리.
 FETCH_WORKERS = 12
+
+# 이 시각(KST) 전에는 오늘을 수집하지 않는다. 예약 실행이 몇 시간씩 밀려 장중에 돌면
+# 덜 끝난 봉이 저장되고, 다음 실행은 마지막 저장일 다음 날부터 받으니 그 봉은 고쳐지지 않는다.
+DAILY_READY_HOUR_KST = 16
 UPSERT_BATCH = 1000
 
 
 def last_business_day_str():
-    """가장 최근 영업일 (YYYY-MM-DD)"""
-    return get_last_business_day().strftime("%Y-%m-%d")
+    """일봉이 확정된 가장 최근 영업일 (YYYY-MM-DD). 러너는 UTC라 KST로 바꿔 본다."""
+    now = datetime.now(ZoneInfo("Asia/Seoul")).replace(tzinfo=None)
+    if now.hour < DAILY_READY_HOUR_KST:
+        now -= timedelta(days=1)
+    return get_last_business_day(now).strftime("%Y-%m-%d")
 
 
 def get_from_date(exchange: str):

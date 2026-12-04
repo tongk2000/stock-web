@@ -2,7 +2,7 @@ name: 공매도·신용잔고 수집 (KIS)
 
 on:
   schedule:
-    - cron: '30 9 * * 1-5'   # 평일 18:30 KST (= 09:30 UTC)
+    - cron: '37 9 * * 1-5'   # 평일 18:37 KST (= 09:37 UTC). 정시·30분은 예약 실행이 몰려 더 밀린다
   workflow_dispatch:
     inputs:
       mode:

@@ -10,12 +10,16 @@ financials 테이블에 저장합니다.
   3. 각 기업별·분기별 재무제표 조회 (fnlttSinglAcnt API)
   4. 매출/영업이익/순이익/영업이익률 파싱 후 upsert
 
+전부 한 번에 돌리면 6시간 가까이 걸려(회사당 DART 요청 4번, 한 번에 2초 안팎)
+Actions 제한(6시간)에 걸린다. 워크플로는 --shard/--shards로 회사 목록을 나눠 동시에 돌린다.
+
 환경 변수:
   - SUPABASE_URL              : Supabase 프로젝트 URL
   - SUPABASE_SERVICE_ROLE_KEY  : service_role 키
   - DART_API_KEY               : DART OpenAPI 인증키
 """
 
+import argparse
 import os
 import time
 import requests
@@ -172,14 +176,19 @@ def get_target_quarters():
     return targets
 
 
-def main():
+def main(shard: int, shards: int):
     targets = get_target_quarters()
     print(f"수집 대상 분기: {targets}")
 
     # stocks 에 없는 종목을 upsert 하면 financials_stock_code_fkey 위반으로 전체가 중단된다
     known_codes = fetch_stock_codes(supabase)
-    corps = [c for c in get_corp_list() if c["stock_code"] in known_codes]
-    print(f"상장사 {len(corps)}개")
+    corps = sorted(
+        (c for c in get_corp_list() if c["stock_code"] in known_codes),
+        key=lambda c: c["stock_code"],
+    )
+    # 조각마다 같은 목록을 같은 순서로 받아 shard 번째부터 shards 칸씩 건너뛴다
+    corps = corps[shard::shards]
+    print(f"상장사 {len(corps)}개 (조각 {shard + 1}/{shards})")
 
     total = len(corps)
     for i, corp in enumerate(corps, 1):
@@ -210,4 +219,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--shard", type=int, default=0, help="이 실행이 맡을 조각 번호(0부터)")
+    parser.add_argument("--shards", type=int, default=1, help="전체 조각 수")
+    args = parser.parse_args()
+    if not 0 <= args.shard < args.shards:
+        parser.error("--shard는 0 이상 --shards 미만이어야 합니다")
+    main(args.shard, args.shards)

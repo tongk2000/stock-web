@@ -2,7 +2,7 @@ name: 기업 개요 보강 (WiseReport)
 
 on:
   schedule:
-    - cron: '0 3 * * 1'   # 매주 월요일 12:00 KST (= 03:00 UTC)
+    - cron: '7 3 * * 1'   # 매주 월요일 12:07 KST (= 03:07 UTC). 정각은 예약 실행이 몰려 더 밀린다
   workflow_dispatch:         # 수동 실행
 
 jobs:
