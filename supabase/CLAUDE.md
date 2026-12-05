@@ -4,7 +4,7 @@
 
 ## 이 폴더
 
-- `migrations/`: 스키마의 유일한 원본 SQL. 파일 이름의 시간 접두 순서로 적용된다(21개). 테이블·뷰·함수·트리거·RLS·Realtime이 모두 여기 있다.
+- `migrations/`: 스키마의 유일한 원본 SQL. 파일 이름의 시간 접두 순서로 적용된다(개수는 `ls migrations`로 센다). 테이블·뷰·함수·트리거·RLS·Realtime이 모두 여기 있다.
 - `config.toml`: 로컬 CLI 설정(`project_id = "web"`, Postgres 17, API `max_rows = 1000`, 로컬 메일 `[local_smtp]`). 원격 DB 설정이 아니다.
 - `.temp/`: CLI 캐시(`cli-latest`). `.gitignore`가 `.temp`·`.branches`·`.env.local` 등을 무시한다. 손대지 않는다.
 - DB를 쓰는 쪽은 웹 `src/`(anon 키, RLS 적용)와 [stock-collector](../stock-collector/CLAUDE.md)(service_role)다.

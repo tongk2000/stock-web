@@ -32,6 +32,7 @@
 | 공매도 daily·retry·backfill | `collect_short_balances.py`의 `run_daily`, `run_retry`, `run_backfill`, `missing_business_days`, `target_date_for_daily` | 모드는 `--mode`, 수동 실행은 워크플로 입력 `mode` |
 | 공매도 체결·신용잔고(KIS) | `collect_kis_flows.py`의 `fetch_short`, `fetch_credit`, `kis_get`, `RateLimiter`, `run` | 공매도는 기간 지정·최대 100영업일, 신용은 기준일부터 거꾸로 30영업일씩 |
 | 영업일 계산 | `_utils.py`의 `get_last_business_day`, `prev_business_day`, `recent_business_days` | 주말만 거른다. 공휴일은 모른다 |
+| DART 상장사 목록, 종목별 최신 분기 | `_utils.py`의 `get_dart_corp_list`, `fetch_latest_quarters` | 목록은 `collect_financials.py`·`collect_company_info.py`가, 최신 분기는 `collect_company_info.py`·`collect_wisereport.py`가 쓴다 |
 | 랭킹 뷰 갱신 | `collect_candles.py`의 `main` | 함수는 `supabase/migrations/20261122000002_volume_surge_view.sql`. 약 36초 걸려 service_role 타임아웃을 5분으로 올렸다(`20261122000004`). 실패해도 경고만 남기고 다음 단계(비율 계산)는 돈다 |
 | 요청 실패·재시도·간격 | `collect_financials.py`의 `get_financial_data`·`main`, `collect_company_info.py`의 `_get_capital`·`collect_dart_capital`, `collect_wisereport.py`의 `fetch_one` | 아래 '지킬 것' |
 | 로컬에서 돌린다 | `requirements.txt`, `_utils.py`의 `get_supabase` | 환경 변수를 `.env`에 두고 `pip install -r stock-collector/requirements.txt` 뒤 `python stock-collector/<스크립트>`. 운영 DB에 쓴다 |
@@ -47,7 +48,7 @@
 - **numeric 열은 `fit_numeric`으로 거른다.** 매출·자본이 아주 작은 종목은 비율이 수만 %로 튀어 `numeric field overflow`로 upsert 전체가 실패했다(`7416fca`). 정수부 자릿수는 열 정의(`numeric(6,2)`는 4, `numeric(8,2)`는 6)에 맞춘다.
 - **외부 요청에는 타임아웃을 둔다.** 없으면 응답 없는 요청 하나에 잡혀 Actions 6시간 제한으로 취소됐다(`ee1ac93`). DART 10초(목록 30초), WiseReport 10초.
 - **요청 예절은 코드대로.** DART 재무는 요청마다 0.2초, DART 자본금은 0.1초 쉰다. 일봉은 12개, WiseReport는 8개 스레드로 병렬이고 WiseReport는 `User-Agent: Mozilla/5.0`만 보내며 지연이 없다. 더 공격적으로 올리기 전에 차단 위험을 생각한다. 병렬화는 fetch만, DB 쓰기는 메인 스레드에서 배치로 한다(`d4f5fd0`).
-- **자체 재시도는 공매도에만 있다.** `retry` 모드가 최근 5영업일 중 행이 0건인 날을 다시 받는다. 다른 스크립트는 실패한 종목을 건너뛰고(빈 결과) 다음 실행을 기다린다.
+- **자체 재시도는 KIS와 공매도 잔고 재수집에만 있다.** `collect_kis_flows.py`의 `kis_get`은 최대 4번 시도한다. 요청 오류와 초당 한도 초과(`EGW00201`)는 `1 + 시도 번호`초(1·2·3·4초) 쉬고 다시 부르고, 그 밖의 오류 코드는 로그만 남기고 `None`으로 건너뛴다. 공매도 잔고의 `retry`는 요청 재시도가 아니라 재수집 모드로, 최근 5영업일 중 행이 0건인 날을 다시 받는다. 나머지 스크립트는 실패한 종목을 건너뛰고(빈 결과) 다음 실행을 기다린다.
 - **Python 3.10 문법만.** 워크플로가 3.10이다. `X | None`은 되지만 `tomllib`·`ExceptionGroup`·`typing.Self` 같은 3.11+ 기능은 쓰지 않는다.
 - **예약 실행은 몇 시간씩 밀린다.** 2026-11-26~12-03 일봉은 다음 날 새벽이나 장중(12:54)에 돌았다. 장중에 돌아도 덜 끝난 봉을 저장하지 않게 `collect_candles.py`의 `last_business_day_str`는 KST 16:00(`DAILY_READY_HOUR_KST`) 전이면 오늘을 뺀다(다음 실행은 마지막 저장일 다음 날부터 받으니 한 번 저장된 미완성 봉은 고쳐지지 않는다). cron은 정각·30분을 피한다.
 - **오래 걸리는 수집은 조각으로 나눈다.** 재무는 회사당 DART 요청 4번에 약 7초라 2,700여 개를 한 번에 돌리면 357분(6시간 제한 직전)이었다. 워크플로 matrix로 4조각을 동시에 돈다. DART 키는 하루 요청 한도가 있으니(약 2만 건으로 알고 있음, 확인 못 함) 조각을 늘려도 총 요청 수(한 번에 약 1.1만)는 같다는 점, 같은 날 수동 재실행을 겹치면 한도에 닿을 수 있다는 점을 생각한다.
@@ -62,7 +63,7 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `_utils.py` | 공용: `get_supabase`, 영업일 계산, `fetch_all`(페이지 조회), `fetch_stock_codes`·`fetch_stock_keys`, `fit_numeric`, `chunked_upsert` |
+| `_utils.py` | 공용: `get_supabase`, 영업일 계산, `fetch_all`(페이지 조회), `fetch_stock_codes`·`fetch_stock_keys`, `fetch_latest_quarters`(종목별 최신 분기), `get_dart_corp_list`·`DART_BASE_URL`(DART 상장사 목록), `iso_date`, `fit_numeric`, `chunked_upsert` |
 | `calculate_ratios.py` | 일봉 수집 직후 종가·상장주식수·재무로 EPS·BPS·PER·PBR·ROE·부채비율·배당수익률·시총 계산 후 `financials` 최신 분기 행에 upsert |
 | `collect_candles.py` | KOSPI·KOSDAQ 일봉 증분 수집(KRX·NXT), `stocks` upsert, 끝에 랭킹 뷰 갱신 |
 | `collect_company_info.py` | pykrx·FinanceDataReader·DART로 `stocks` 업종·상장일·주식수·외국인지분율·자본금과 `financials.dividend` 갱신 |

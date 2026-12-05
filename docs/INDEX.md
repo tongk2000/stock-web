@@ -3,7 +3,7 @@
 에이전트와 개발자가 "어느 파일인지 모르는" 기능·API·DB 테이블·설정값을 찾는 입구다. 이 문서는 통째로 읽지 않는다: `grep -n '찾는 낱말' docs/INDEX.md`로 그 줄만 본다. 한 기능은 한 줄이고, 줄이 길어도 같은 줄에 한국어 이름과 코드 이름이 함께 있다.
 
 - 작업 규칙: [CLAUDE.md](../CLAUDE.md). 문서 폴더의 규칙: [docs/CLAUDE.md](CLAUDE.md)
-- 폴더 목록: [코드 지도](CODEMAP.md). 파일별 설명과 그 폴더의 규칙은 폴더마다의 `CLAUDE.md`에 있다
+- 폴더 목록: [코드 지도](CODEMAP.md). 파일별 설명과 그 폴더의 규칙은 폴더마다의 `CLAUDE.md`에 있다(`src/components/{stock,chart,discussion,market,layout}`, `src/hooks`, `src/contexts`, `src/types`, `tool`, `.github/workflows` 포함)
 - 지난 작업과 그때의 결정: [작업 기록 색인](history/README.md). 사용자가 말로 정한 것: [결정과 일하는 방식](decisions.md)
 - 기준일: 2026-11-22
 - 스택: Next.js 16(App Router, RSC) + React 19 + TypeScript + Tailwind v4 + Supabase(Postgres·Auth·Realtime) + lightweight-charts. 수집은 Python 3.10(GitHub Actions). 배포는 Vercel(`main` push). 테스트는 Vitest
@@ -18,7 +18,7 @@
 | --- | --- |
 | 서비스 롤 키 | `SUPABASE_SERVICE_ROLE_KEY`는 서버·수집기에서만 쓴다. 지금은 `stock-collector/_utils.py`의 `get_supabase`와 GitHub secrets에서만 읽는다(2026-11-22 grep: `src/`에서는 읽지 않는다). 브라우저 번들에 들어가면 RLS가 뚫리니 클라이언트 컴포넌트에서 쓰지 않는다 |
 | Supabase 클라이언트 선택 | 서버 컴포넌트·Route Handler는 `lib/supabase/server.ts`의 `createClient`(`await`, cookies 기반 세션). 클라이언트 컴포넌트는 `lib/supabase/client.ts`의 `createClient`(동기, 싱글톤). 서버 쪽 `setAll`의 try/catch는 읽기 전용 컨텍스트 때문이니 지우지 않는다 |
-| `STORAGE_KEYS` 리터럴 | `lib/constants.ts`의 `STORAGE_KEYS` 값(`vite-ui-theme`, `stock-favorites`, `stock-indicators`, `post-auth-next`, `stock-recent`)은 이미 배포된 사용자의 브라우저에 저장돼 있어 바꾸면 테마·즐겨찾기·지표 설정·최근 본 종목이 사라진다. 상수 이름만 리팩터링한다. `test/lib/constants.test.ts`가 값을 고정한다. 예외: 차트 서브 패널 높이 키(`pane-h-vol`, `pane-h-rsi`, `pane-h-obv`, `pane-h-short`, `pane-h-credit`)는 `components/chart/CandleChart.tsx`의 `PANE_KEYS`에 따로 있다 |
+| `STORAGE_KEYS` 리터럴 | `lib/constants.ts`의 `STORAGE_KEYS` 값(`vite-ui-theme`, `stock-favorites`, `stock-indicators`, `post-auth-next`, `stock-recent`)은 이미 배포된 사용자의 브라우저에 저장돼 있어 바꾸면 테마·즐겨찾기·지표 설정·최근 본 종목이 사라진다. 상수 이름만 리팩터링한다. `test/lib/constants.test.ts`가 값을 고정한다. 예외: 차트 서브 패널 높이 키(`pane-h-vol`, `pane-h-rsi`, `pane-h-obv`, `pane-h-short`, `pane-h-credit`)는 `components/chart/chart-constants.ts`의 `PANE_KEYS`에 따로 있다 |
 | 스키마 변경은 새 마이그레이션으로 | 테이블·컬럼·뷰·정책 변경은 `supabase/migrations/`에 새 파일을 더한다. 이미 적용된 파일을 고치지 않는다. `main`에 push하면 `.github/workflows/apply_migrations.yml`이 `supabase db push --remote`로 운영 DB에 적용한다 |
 | 참여도 낮은 글은 `noindex` | 좋아요 또는 댓글이 `ENGAGEMENT_THRESHOLD`(3) 미만인 글은 `/discussions/[id]`에서 `noindex, follow`이고 sitemap에서 빠진다. 기준은 `lib/constants.ts` 한 곳이며 `app/sitemap.ts`와 `app/discussions/[id]/page.tsx`의 `isIndexable`이 같이 쓴다 |
 | 도배 방지 | 설계 메모(옛 `AGENTS.md`)는 있었지만 2026-11-22 코드·마이그레이션 확인 결과 구현돼 있지 않다. 글·댓글은 클라이언트가 `supabase.from('posts').insert`, `supabase.from('comments').insert`로 직접 넣고, 서버·DB의 제한은 글 1000자·댓글 500자 check 제약뿐이다(`cooldown`, `content_hash`, rate 관련 SQL 없음). 만들 때 최종 차단은 서버 또는 DB(RPC·트리거)에 둔다. 버튼 비활성화는 UX일 뿐이다 |
@@ -50,10 +50,10 @@
 | 종목 검색(헤더·하단 검색창. 입력 중 종목 자동완성(이름·코드, 200ms 디바운스, ↑↓·Enter·Esc, `LIMITS.SEARCH_SUGGESTIONS`개), 고르면 종목 상세, 고르지 않고 Enter면 검색 페이지. 종목명·코드·토론글 통합 검색 `ILIKE`) | `/search?q=` | `components/stock/StockSearch.tsx`, `components/search/SearchForm.tsx`, `app/search/page.tsx`, `components/layout/AppHeader.tsx`(데스크톱), `components/layout/BottomBar.tsx`(모바일) | `LIMITS.SEARCH_STOCKS`(10), `LIMITS.SEARCH_POSTS`(20), `LIMITS.SEARCH_SUGGESTIONS`(8), `lib/recent-stocks.ts` `rankStockSuggestions`. 글이 상한이면 `/discussions?q=`로 넘긴다 | `stocks`, `posts`, `profiles` | `test/lib/recent-stocks.test.ts` |
 | 종목 상세 머리(종목명·코드·시장·즐겨찾기 별 버튼, 로딩 스켈레톤) | `/stocks/[code]` | `app/stocks/[code]/page.tsx`, `app/stocks/[code]/loading.tsx`, `components/stock/FavoriteButton.tsx` | `generateMetadata`(제목 "이름 (코드)") | `stocks`, `discussion_rooms`(공식방 id) | - |
 | 투자 정보 패널(차트 아래 카드: 오늘·52주 범위 막대에 현재가 위치, 증권사 컨센서스 목표주가·괴리율·투자의견 다섯 칸, 전일·시고저·거래량·대금·시총·외인소진율·PER·EPS·PBR·BPS·배당. 장중 30초 폴링) | `/stocks/[code]` | `components/stock/StockSummaryPanel.tsx` `StockSummaryPanel`·`RangeBar`·`ConsensusBlock`·`buildMetrics`, `app/stocks/[code]/page.tsx` | `/api/stocks/[code]/summary`, `lib/stock-summary.ts` `parseStockSummary`·`rangePosition`·`upsidePercent`·`recommLabel`, `hooks/useStockSummary.ts` `useStockSummary` | - | `test/lib/stock-summary.test.ts` |
-| 차트(거래소 토글 통합·KRX·NXT, 일봉·주봉·월봉, 가격 헤더) | `/stocks/[code]` | `components/stock/StockChartSection.tsx` `EXCHANGES`·`CANDLE_TYPES`·`mergeCandles`, `components/chart/CandleChart.tsx`(lightweight-charts, `dynamic`·`ssr:false`) | `lib/indicators.ts` `aggregateCandles`(일봉을 브라우저에서 주봉·월봉으로 묶음). NXT 단독 버튼은 `disabled`("준비 중") | `candles`(`exchange` KRX/NXT, `candle_type`은 `daily`만 수집) | `test/lib/indicators.test.ts` |
-| 차트 지표(이동평균선 5·20·60·120, 볼린저밴드 BB, 거래량 VOL, RSI, OBV, 공매도 비중, 신용잔고율, 툴팁, 서브 패널 높이 저장) | `/stocks/[code]` | `components/stock/StockChartSection.tsx` `DEFAULT_INDICATORS`·`toggleMA`·`toggleFlag`·`MA_COLORS`·`shortPoints`·`creditPoints`, `components/chart/CandleChart.tsx` `IndicatorOptions`·`PANE_KEYS` | `lib/indicators.ts` `calcMA`·`calcBB`·`calcRSI`·`calcOBV`, `lib/short-credit.ts` `alignShortSales`·`alignCreditBalances`(주·월봉: 공매도 비중 = 기간 합계 수량 ÷ 봉 거래량, 신용잔고율 = 기간 마지막 값), `MA_PERIODS`, 저장 `STORAGE_KEYS.INDICATORS`(토글 키 `short`·`credit`, 기본 꺼짐) | `short_sales`, `credit_balances`(패널이 켜졌을 때만 브라우저에서 종목별로 읽음) | `test/lib/indicators.test.ts`, `test/lib/short-credit.test.ts` |
-| 오늘 봉(장중 현재가를 마지막 봉에 덧붙임, "15분 지연" 표시, 정규장 여부) | `/stocks/[code]` | `hooks/useTodayCandle.ts` `useTodayCandle`·`isMarketOpen`, `components/stock/StockChartSection.tsx` `allCandlesWithToday` | `/api/stock/today/[code]`(`app/api/stock/today/[code]/route.ts`), `LIVE_CANDLE_POLL_MS`(30초), `lib/time.ts` `kstToday` | - | `test/lib/time.test.ts` |
-| 차트 메모: 비공개(로그인한 본인 메모만 불러오고 날짜 클릭으로 작성·삭제, 500자, 낙관적 갱신. 비로그인이 날짜를 누르면 로그인으로 보냄) | `/stocks/[code]` | `components/stock/StockChartSection.tsx` `handleDateClick`·`saveMemo`·`deleteMemo`, `components/chart/CandleChart.tsx` `onDateClick`·`memos`(롱프레스 `LP_MS`) | - | `chart_memos`(`user_id,stock_code,date` 유니크) | - |
+| 차트(거래소 토글 통합·KRX·NXT, 일봉·주봉·월봉, 가격 헤더) | `/stocks/[code]` | `components/stock/ChartToolbar.tsx` `EXCHANGES`·`CANDLE_TYPES`, `lib/candles.ts` `mergeCandles`, `components/chart/CandleChart.tsx`(lightweight-charts, `dynamic`·`ssr:false`) | `lib/indicators.ts` `aggregateCandles`(일봉을 브라우저에서 주봉·월봉으로 묶음). NXT 단독 버튼은 `disabled`("준비 중") | `candles`(`exchange` KRX/NXT, `candle_type`은 `daily`만 수집) | `test/lib/indicators.test.ts`, `test/lib/candles.test.ts` |
+| 차트 지표(이동평균선 5·20·60·120, 볼린저밴드 BB, 거래량 VOL, RSI, OBV, 공매도 비중, 신용잔고율, 툴팁, 서브 패널 높이 저장) | `/stocks/[code]` | `components/stock/StockChartSection.tsx` `DEFAULT_INDICATORS`·`loadIndicators`·`toggleMA`·`toggleFlag`, `components/stock/ChartToolbar.tsx` `ChartToolbar`(지표 설정 패널), `hooks/useShortCreditRows.ts` `shortPoints`·`creditPoints`, `components/chart/chart-constants.ts` `MA_SOLID`·`MA_COLORS`·`PANE_KEYS`, `components/chart/CandleChart.tsx` `IndicatorOptions`, `components/chart/pane-heights.ts` `loadPaneH`·`savePaneH` | `lib/indicators.ts` `calcMA`·`calcBB`·`calcRSI`·`calcOBV`, `lib/short-credit.ts` `alignShortSales`·`alignCreditBalances`(주·월봉: 공매도 비중 = 기간 합계 수량 ÷ 봉 거래량, 신용잔고율 = 기간 마지막 값), `MA_PERIODS`, 저장 `STORAGE_KEYS.INDICATORS`(토글 키 `short`·`credit`, 기본 꺼짐), `lib/stored-settings.ts` `mergeStoredSettings`, `lib/chart-format.ts`(legend·툴팁 HTML)·`lib/chart-layout.ts`(패널 높이) | `short_sales`, `credit_balances`(패널이 켜졌을 때만 브라우저에서 종목별로 읽음) | `test/lib/indicators.test.ts`, `test/lib/short-credit.test.ts`, `test/lib/stored-settings.test.ts`, `test/lib/chart-format.test.ts`, `test/lib/chart-layout.test.ts` |
+| 오늘 봉(장중 현재가를 마지막 봉에 덧붙임, "15분 지연" 표시, 정규장 여부) | `/stocks/[code]` | `hooks/useTodayCandle.ts` `useTodayCandle`·`isMarketOpen`, `components/stock/StockChartSection.tsx` `allCandlesWithToday`·`isLiveCandle` | `/api/stock/today/[code]`(`app/api/stock/today/[code]/route.ts`), `LIVE_CANDLE_POLL_MS`(30초), `lib/time.ts` `kstToday` | - | `test/lib/time.test.ts` |
+| 차트 메모: 비공개(로그인한 본인 메모만 불러오고 날짜 클릭으로 작성·삭제, 500자, 낙관적 갱신. 비로그인이 날짜를 누르면 로그인으로 보냄) | `/stocks/[code]` | `components/stock/StockChartSection.tsx` `handleDateClick`, `hooks/useChartMemos.ts` `useChartMemos`(`saveMemo`·`deleteMemo`), `components/stock/ChartMemoModal.tsx`, `hooks/useCandleChartRefs.ts` `useCandleChartRefs`(`onDateClickRef`·`memosRef`), `components/chart/crosshair.ts` `subscribeCrosshair`, `components/chart/pane-drag.ts`(롱프레스 `LP_MS`) | - | `chart_memos`(`user_id,stock_code,date` 유니크) | - |
 | 차트 메모: 공개(타인의 메모 보기) | - | 없다. 코드는 `eq('user_id', userId)`로 본인 것만 읽고, DB 정책도 본인 행만 허용한다(`20261122000003_tighten_memo_and_profile_rls.sql`). 만들려면 select 정책부터 바꾼다 | - | `chart_memos` | - |
 | 종목 상세 탭 틀(기업정보·재무·시세·토론방·뉴스·공시·리서치·수급현황 여덟 탭, 기본 탭은 토론방, 활성 탭만 마운트, 모바일은 탭 줄이 가로로 밀린다) | `/stocks/[code]` | `components/stock/StockDetailTabs.tsx` `TABS`·`TabId`, `components/stock/TabStatus.tsx` `TabStatus`·`signed`(`toneClass`는 `lib/format.ts`에서 재수출) | `hooks/useStockTabData.ts` `useStockTabData`(시세·수급·뉴스·공시·리서치 공통 fetch, 이전 요청 abort) | - | - |
 | 시세 탭(왼쪽에 호가 매도·매수 5단계, 오른쪽에 최근 20영업일 일별 시세. 칸이 좁으면 위아래) | `/stocks/[code]` | `components/stock/QuoteSection.tsx` `QuoteSection`·`DailyQuotes`, `components/stock/OrderBook.tsx` | `/api/stocks/[code]/quote`(`app/api/stocks/[code]/quote/route.ts`), `/api/stocks/[code]/orderbook`, `lib/naver.ts` `fetchNaverJson`, `lib/stock-summary.ts` `parseOrderBook`, `hooks/useStockSummary.ts` `useOrderBook`(장중 15초) | - | `test/lib/naver.test.ts`(`isStockCode`), `test/lib/parsers.test.ts`, `test/lib/stock-summary.test.ts` |
@@ -90,7 +90,7 @@
 | 페이지 틀과 디자인 규약(본문 폭, 카드, 구역 제목, 등락 색·강조색 토큰) | 전체 | `components/layout/PageShell.tsx` `PageShell`·`PageHeader`, `components/ui/card.tsx` `Card`·`SectionHeader`·`EmptyState`, `app/globals.css` | `lib/format.ts` `toneClass`. 규약은 `src/components/CLAUDE.md`의 '디자인 규약' | - | `test/lib/format.test.ts`(`toneClass`) |
 | 404 화면 | 없는 주소, `notFound()` | `app/not-found.tsx` | - | - | - |
 | sitemap·robots(정적 2개 + 전 종목 + 참여도 충족 글, `/auth/` 색인 제외) | `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` | `LIMITS.SITEMAP_MAX_POSTS`, `ENGAGEMENT_THRESHOLD`, `NEXT_PUBLIC_SITE_URL` | `stocks`, `posts` | - |
-| 장 운영 여부·오늘 시세 폴링(정규장 09:00-15:30 KST, 폴링은 09:00-16:20까지, 휴장일 판정) | - | `hooks/useTodayCandle.ts` `isMarketOpen`·`isBeforeBatchCollection`, `lib/market.ts` `getIsTradingDay`(주말이면 false, 평일은 삼성전자 체결일이 오늘인지로 판정, 1시간 `unstable_cache`. `src/`에서 부르는 곳이 없다), `lib/time.ts` `kstNow`·`kstToday`·`isKstWeekend`·`parseTradeDate` | `LIVE_CANDLE_POLL_MS` | - | `test/lib/time.test.ts` |
+| 장 운영 여부·오늘 시세 폴링(정규장 09:00-15:30 KST, 폴링은 09:00-16:20까지, 휴장일 판정) | - | `hooks/useTodayCandle.ts` `isMarketOpen`·`isBeforeBatchCollection`, `lib/time.ts` `kstNow`·`kstToday`·`isKstWeekend`·`parseTradeDate` | `LIVE_CANDLE_POLL_MS` | - | `test/lib/time.test.ts` |
 | 숫자·날짜 서식(상대 시간, 억·조 압축, 퍼센트) | - | `lib/format.ts` `formatRelativeTime`·`formatKRWCompact`·`formatPercent`·`formatNumber`, `lib/utils.ts` `cn` | - | - | `test/lib/format.test.ts` |
 | 네이버 응답 파싱(콤마·단위 문자열 → 숫자) | - | - | `lib/parsers.ts` `parseInt0`·`parseFloat0`·`parseDecimalOrNull`·`parseKrwAmount`, `lib/naver.ts` `isStockCode`·`fetchNaverJson` | - | `test/lib/parsers.test.ts`, `test/lib/naver.test.ts` |
 
@@ -118,7 +118,7 @@
 
 ## DB
 
-마이그레이션은 `supabase/migrations/`에 21개(2026-11-23)이고 파일 이름의 날짜순으로 적용된다. 앱은 `src/`에서 anon 키(RLS)로 읽고 쓰며, 수집기는 서비스 롤로 쓴다. 타입 선언은 `types/stock.ts`(`Stock`, `Candle`, `CandleType`), `types/discussion.ts`(`Post`, `DiscussionRoom`), `types/ranking.ts`(`DailyChangeRow`, `LatestFinancialsRow`, `ExtremesRow`, `RankingRow`, 탭 유니온 3개)에 있다. `favorites`, `comments`, `chart_memos`, `short_balances`, `v_volume_surge`, `v_float_volume_ranking`, `v_sector_ranking`의 타입은 따로 없고 쓰는 파일 안에서 인라인으로 선언한다. `types/discussion.ts`의 `Post`에는 `dislike_count`·`comment_count`가 없다.
+마이그레이션은 `supabase/migrations/`에 여럿이고(`ls supabase/migrations`) 파일 이름의 날짜순으로 적용된다. 앱은 `src/`에서 anon 키(RLS)로 읽고 쓰며, 수집기는 서비스 롤로 쓴다. 타입 선언은 `types/stock.ts`(`Stock`, `Candle`, `CandleType`), `types/ranking.ts`(`DailyChangeRow`, `LatestFinancialsRow`, `ExtremesRow`, 탭 유니온 3개). 파일별 설명은 [types 안내](../src/types/CLAUDE.md)에 있다. `favorites`, `comments`, `chart_memos`, `short_balances`, `v_volume_surge`, `v_float_volume_ranking`, `v_sector_ranking`의 타입은 따로 없고 쓰는 파일 안에서 인라인으로 선언한다.
 
 ### 테이블
 
@@ -134,7 +134,7 @@
 | `post_likes` | 테이블 | 글 좋아요(`post_id,user_id` PK) | `20260416000003_discussion_setup.sql` | `components/discussion/DiscussionSection.tsx`, `components/discussion/PostLikeButtons.tsx` | `lib/post-reactions.ts`(`addReaction`·`removeReaction`) |
 | `post_dislikes` | 테이블 | 글 싫어요(구조는 `post_likes`와 같음) | `20260417000002_add_dislikes.sql` | `components/discussion/DiscussionSection.tsx`, `components/discussion/PostLikeButtons.tsx` | `lib/post-reactions.ts` |
 | `favorites` | 테이블 | 로그인 사용자의 관심 종목(`user_id,stock_code` PK, `stock_name`). 본인만 | `20260416000002_favorites_and_memo_fix.sql` | `contexts/FavoritesContext.tsx` | `contexts/FavoritesContext.tsx`(upsert 병합·insert·delete) |
-| `chart_memos` | 테이블 | 차트 날짜별 메모(500자). 본인 행만 읽기·쓰기·수정·삭제(2026-11-22 `20261122000003_tighten_memo_and_profile_rls.sql`. 그 전에는 프로토타입 정책으로 전체 공개였다). 유니크는 `(user_id, stock_code, date)`. `user_id`는 NULL 허용이고 FK가 없다 | `20260413000001_init_schema.sql`, `20260415000001_add_public_chart_notes.sql`, `20260416000002_favorites_and_memo_fix.sql`, `20261122000003_tighten_memo_and_profile_rls.sql` | `components/stock/StockChartSection.tsx` | `components/stock/StockChartSection.tsx`(upsert·delete) |
+| `chart_memos` | 테이블 | 차트 날짜별 메모(500자). 본인 행만 읽기·쓰기·수정·삭제(2026-11-22 `20261122000003_tighten_memo_and_profile_rls.sql`. 그 전에는 프로토타입 정책으로 전체 공개였다). 유니크는 `(user_id, stock_code, date)`. `user_id`는 NULL 허용이고 FK가 없다 | `20260413000001_init_schema.sql`, `20260415000001_add_public_chart_notes.sql`, `20260416000002_favorites_and_memo_fix.sql`, `20261122000003_tighten_memo_and_profile_rls.sql` | `hooks/useChartMemos.ts` | `hooks/useChartMemos.ts`(upsert·delete) |
 | `short_balances` | 테이블 | 공매도 잔고(`stock_code,date` PK, 수량·금액·상장주식수·잔고 비중). KRX가 T+2 영업일 18:00 이후 공시 | `20260420000001_add_short_balances.sql` | `src/`에서 읽는 곳 없음(수급 탭은 KRX 위젯을 임베드) | `stock-collector/collect_short_balances.py` |
 | `short_sales` | 테이블 | 공매도 일별 체결(`stock_code,date` PK, 수량·대금·거래량 대비 비중·거래대금 대비 비중). KRX 정규장 기준 | `20261123000001_short_sales_credit_balances.sql` | 차트 공매도 패널 | `stock-collector/collect_kis_flows.py` |
 | `credit_balances` | 테이블 | 신용잔고 일별(`stock_code,date` PK, date는 매매일. 융자 잔고 수량·금액(원)·잔고율, 신규·상환 수량, 대주 잔고). 결제일 기준이라 최근 2영업일은 없음 | `20261123000001_short_sales_credit_balances.sql` | `app/api/stocks/[code]/company-info/route.ts`(신용잔고비율), 차트 신용잔고 패널 | `stock-collector/collect_kis_flows.py` |
@@ -159,11 +159,11 @@
 
 ## 수집 작업
 
-워크플로는 `.github/workflows/`에 6개다. cron은 UTC로 적혀 있고 아래는 KST로 바꾼 값이다. 정각·30분은 GitHub 예약 실행이 몰려 더 밀리므로 분을 비껴 둔다. 그래도 예약 실행은 몇 시간에서 하루 가까이 밀리기도 한다(2026-11-26~12-03 일봉은 다음 날 새벽이나 장중에 돌았다). 수집 스크립트는 `stock-collector/`에 있고 공용 함수(`get_supabase`, `chunked_upsert`, `fetch_all`, `fit_numeric`, 영업일 계산)는 `stock-collector/_utils.py`다. 의존성은 `stock-collector/requirements.txt`(고정 버전). 웹 배포용 워크플로는 없다(Vercel이 `main` push를 배포한다).
+워크플로는 `.github/workflows/`에 7개다(수집 6, 마이그레이션 적용 1. 파일 표와 secret의 정본은 [workflows 안내](../.github/workflows/CLAUDE.md)). cron은 UTC로 적혀 있고 아래는 KST로 바꾼 값이다. 정각·30분은 GitHub 예약 실행이 몰려 더 밀리므로 분을 비껴 둔다. 그래도 예약 실행은 몇 시간에서 하루 가까이 밀리기도 한다(2026-11-26~12-03 일봉은 다음 날 새벽이나 장중에 돌았다). 수집 스크립트는 `stock-collector/`에 있고 공용 함수(`get_supabase`, `chunked_upsert`, `fetch_all`, `fit_numeric`, 영업일 계산)는 `stock-collector/_utils.py`다. 의존성은 `stock-collector/requirements.txt`(고정 버전). 웹 배포용 워크플로는 없다(Vercel이 `main` push를 배포한다).
 
 | 워크플로 | 스크립트 | 일정(KST) | 외부 소스 | 쓰는 테이블 | secret 이름 |
 | --- | --- | --- | --- | --- | --- |
-| `.github/workflows/collect_candles.yml`(일봉 데이터 수집) | `stock-collector/collect_candles.py`(상장사 목록 upsert → 거래소별 증분 일봉 → `refresh_ranking_views` 호출), 이어서 `stock-collector/calculate_ratios.py`(EPS·BPS·시총·PER·PBR·ROE·부채비율·배당수익률 계산) | 평일 16:17(`17 7 * * 1-5`) + 수동. KST 16:00 전에 돌면 오늘은 받지 않는다(`DAILY_READY_HOUR_KST`) | FinanceDataReader(KRX와 NXT 일봉, 상장 목록. 호스트는 라이브러리가 정한다) | `stocks`, `candles`, 머티리얼라이즈드 뷰 3개 갱신, `financials` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(워크플로가 넘기지만 `collect_candles.py`는 읽지 않는다) |
+| `.github/workflows/collect_candles.yml`(일봉 데이터 수집) | `stock-collector/collect_candles.py`(상장사 목록 upsert → 거래소별 증분 일봉 → `refresh_ranking_views` 호출), 이어서 `stock-collector/calculate_ratios.py`(EPS·BPS·시총·PER·PBR·ROE·부채비율·배당수익률 계산) | 평일 16:17(`17 7 * * 1-5`) + 수동. KST 16:00 전에 돌면 오늘은 받지 않는다(`DAILY_READY_HOUR_KST`) | FinanceDataReader(KRX와 NXT 일봉, 상장 목록. 호스트는 라이브러리가 정한다) | `stocks`, `candles`, 머티리얼라이즈드 뷰 3개 갱신, `financials` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 | `.github/workflows/collect_company_info.yml`(기업 기본 정보 수집) | `stock-collector/collect_company_info.py` | 월요일 09:13(`13 0 * * 1`) + 수동 | pykrx(KRX: 시총·상장주식수·배당·외국인지분율 — KRX가 로그인을 요구해 현재 빈 결과), FinanceDataReader(업종·상장일), DART `opendart.fss.or.kr`(자본금) | `stocks`(`sector`, `listing_date`, `shares_outstanding`, `foreign_ownership_ratio`, `capital`), `financials`(`dividend`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY` |
 | `.github/workflows/collect_financials.yml`(재무 정보 수집) | `stock-collector/collect_financials.py`(최근 4분기 연결재무제표) | 월요일 10:23(`23 1 * * 1`) + 수동. 회사 목록을 4조각(matrix `shard`)으로 나눠 동시에 돈다 | DART `opendart.fss.or.kr`(`corpCode.xml`, `fnlttSinglAcnt.json`) | `financials`(매출·영업이익·순이익·영업이익률·`equity`·`total_assets`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(이 스크립트는 필수) |
 | `.github/workflows/collect_wisereport.yml`(기업 개요 보강) | `stock-collector/collect_wisereport.py` | 월요일 12:07(`7 3 * * 1`) + 수동 | WiseReport `navercomp.wisereport.co.kr` | `stocks`(`face_value`, `float_shares`, `description`, `listing_date`, `shares_outstanding`), `financials`(`ev_ebitda`, `dividend`) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
@@ -182,10 +182,10 @@
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `lib/supabase/server.ts`, `lib/supabase/client.ts` | anon 키(RLS 적용) |
 | `SUPABASE_URL` | `stock-collector/_utils.py`(`os.environ`) | 수집기용 Supabase URL. 웹의 `NEXT_PUBLIC_SUPABASE_URL`과 이름이 다르다. `.env.example`에 없다. 수집기는 `load_dotenv()`로 `.env`도 읽는다 |
 | `SUPABASE_SERVICE_ROLE_KEY` | `stock-collector/_utils.py` | 수집기용 서비스 롤 키(RLS 우회). `.env.example`에 있지만 `src/`는 읽지 않는다 |
-| `DART_API_KEY` | `stock-collector/collect_financials.py`(`os.environ[...]`, 필수), `stock-collector/collect_company_info.py`(`os.environ.get`, 비면 자본금 수집을 건너뜀) | DART OpenAPI 키. `.env.example`에 없다 |
-| `KIS_APP_KEY`, `KIS_APP_SECRET` | 코드에서 쓰이지 않음(2026-11-22 grep) | `.env.example`에만 있다(한국투자증권 KIS) |
+| `DART_API_KEY` | `stock-collector/collect_financials.py`(`os.environ[...]`, 필수), `stock-collector/collect_company_info.py`(`os.environ.get`, 비면 자본금 수집을 건너뜀) | DART OpenAPI 키. `.env.example`에 이름이 있다 |
+| `KIS_APP_KEY`, `KIS_APP_SECRET` | `stock-collector/collect_kis_flows.py`가 읽고 `collect_kis_flows.yml`이 secret으로 넘긴다 | 한국투자증권 KIS Open API 키. `.env.example`에 이름이 있다 |
 | `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | 코드에서 쓰이지 않음(2026-11-22 grep) | `.env.example`에만 있다 |
-| GitHub secrets | `.github/workflows/` 아래 워크플로 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`(수집), `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`(마이그레이션). 값은 저장소에 없고 GitHub 설정에 있다 |
+| GitHub secrets | `.github/workflows/` 아래 워크플로 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY`·`KIS_APP_KEY`·`KIS_APP_SECRET`(수집), `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`(마이그레이션). 값은 저장소에 없고 GitHub 설정에 있다 |
 | Supabase 대시보드 설정 | 코드 밖 | Google OAuth 허용 복귀 주소, Realtime, anon `statement_timeout`(마이그레이션 주석은 3초) 등. 현재 값은 확인 못 함 |
 
 설정 파일: `supabase/config.toml`(로컬 Supabase용. `api.max_rows = 1000`은 PostgREST 한 번 응답 상한이라 수집기의 `fetch_all`이 페이지네이션한다), `components.json`(shadcn), `eslint.config.mjs`, `tsconfig.json`, `postcss.config.mjs`. `next.config.ts`는 옵션이 비어 있다.
@@ -199,10 +199,10 @@
 | `ENGAGEMENT_THRESHOLD` | 3 | `app/sitemap.ts`, `app/discussions/[id]/page.tsx` |
 | `STORAGE_KEYS.THEME` | `vite-ui-theme`(localStorage) | `app/layout.tsx`(인라인 스크립트와 `ThemeProvider`) |
 | `STORAGE_KEYS.FAVORITES` | `stock-favorites`(localStorage) | `contexts/FavoritesContext.tsx` |
-| `STORAGE_KEYS.INDICATORS` | `stock-indicators`(localStorage) | `components/stock/StockChartSection.tsx` |
+| `STORAGE_KEYS.INDICATORS` | `stock-indicators`(localStorage) | `components/stock/StockChartSection.tsx`(`loadIndicators`) |
 | `STORAGE_KEYS.POST_AUTH_NEXT` | `post-auth-next`(sessionStorage) | `contexts/AuthContext.tsx`, `app/auth/return/page.tsx`, `app/auth/setup/page.tsx` |
 | `STORAGE_KEYS.RECENT_STOCKS` | `stock-recent`(localStorage) | `hooks/useRecentStocks.ts` |
-| `MA_PERIODS` | 5, 20, 60, 120 | `components/stock/StockChartSection.tsx`(토글 버튼). 기본 켜짐 목록 `DEFAULT_INDICATORS.ma`는 같은 값을 따로 적어 두었다 |
+| `MA_PERIODS` | 5, 20, 60, 120 | `components/stock/ChartToolbar.tsx`(토글 버튼), `components/market/IndexChart.tsx`. 기본 켜짐 목록 `DEFAULT_INDICATORS.ma`는 같은 값을 따로 적어 두었다 |
 | `RANKING.PAGE_SIZE` | 50 | `lib/rankings.ts` |
 | `RANKING.HUB_PREVIEW_SIZE` | 5 | `app/rankings/page.tsx`, `app/page.tsx`(홈 업종·테마 상위 행 수) |
 | `RANKING.VOLUME_SURGE_LOOKBACK_DAYS` | 20 | `app/rankings/volume/page.tsx`의 안내 문구만. 실제 계산은 `v_volume_surge`의 SQL에 20이 박혀 있어 이 값을 바꿔도 순위는 변하지 않는다 |
@@ -216,7 +216,7 @@
 | `LIMITS.RECENT_STOCKS` | 8 | `hooks/useRecentStocks.ts` |
 | `LIVE_CANDLE_POLL_MS` | 30000 | `hooks/useTodayCandle.ts` |
 
-상수 파일 밖에 따로 있는 값: `components/stock/FavoriteStockPrices.tsx`의 `POLL_MS`(30초, `LIVE_CANDLE_POLL_MS`와 별개), `lib/naver.ts`의 `NAVER_TIMEOUT_MS`(3초)·`NAVER_API_BASE`, `lib/time.ts`의 `KST_OFFSET_MS`, `components/chart/CandleChart.tsx`의 `LP_MS`(롱프레스 500ms)·`PANE_KEYS`.
+상수 파일 밖에 따로 있는 값: `components/stock/FavoriteStockPrices.tsx`의 `POLL_MS`(30초, `LIVE_CANDLE_POLL_MS`와 별개), `lib/naver.ts`의 `NAVER_TIMEOUT_MS`(3초)·`NAVER_API_BASE`, `lib/time.ts`의 `KST_OFFSET_MS`, `components/chart/pane-drag.ts`의 `LP_MS`(롱프레스 500ms), `components/chart/chart-constants.ts`의 `PANE_KEYS`.
 
 ### 캐시·재검증·폴링
 
@@ -230,7 +230,6 @@
 | 재무·리서치 | 서버 `fetchNaverJson` 재무 3600초·리서치 600초, 폴링 없음 | `lib/stock-finance.ts` |
 | 오늘 시세 API | `cache: 'no-store'`(항상 새로 요청) | `app/api/stock/today/route.ts`, `app/api/stock/today/[code]/route.ts` |
 | 기업정보 네이버 보강 | `no-store`, 타임아웃 1.2초 | `app/api/stocks/[code]/company-info/route.ts` |
-| 영업일 판정 | `unstable_cache`, 키 `market-trading-day`, 3600초. `getIsTradingDay`를 부르는 곳은 없다 | `lib/market.ts` |
 | 오늘 봉 폴링 | 30초. 평일 09:00-16:20 KST에만 돌고 정규장(15:30)이 끝나면 오늘 봉을 받은 뒤 멈춘다. 일봉 수집 워크플로는 16:17 예약이지만 실제로는 몇 시간씩 밀린다. 폴링이 멈춰도 페이지를 열 때 한 번은 받으므로 수집 전에도 오늘 봉이 보인다 | `hooks/useTodayCandle.ts` |
 | 홈 관심 종목 폴링 | 30초(`POLL_MS`). 시간대 제한 없음 | `components/stock/FavoriteStockPrices.tsx` |
 | TanStack Query `staleTime` | 기본 5분. `useQuery`는 시장 지수·시장지표·종목 요약·호가에 쓴다(`market-overview` 20초, `index-candles` 기본값, `market-indicators` 60초, `stock-summary` 20초, `stock-orderbook` 10초) | `lib/query-client.ts`, `components/layout/query-provider.tsx`, `hooks/useMarketOverview.ts`, `hooks/useMarketIndicators.ts`, `hooks/useStockSummary.ts`, `components/market/IndexChart.tsx` |
@@ -246,7 +245,7 @@
 | 종목 상세에 탭을 더한다(시세·수급·뉴스·공시 탭이 이 구조) | 1) `app/api/stocks/[code]/` 아래 새 폴더에 `route.ts`를 만들고 `GET`을 낸다: `isStockCode`로 검증, `fetchNaverJson(경로, revalidate)`, 숫자는 `lib/parsers.ts`로 정규화, 응답 `{ data }`, 실패는 400·502. 네이버가 아닌 소스(Supabase)면 `app/api/stocks/[code]/company-info/route.ts`를 본보기로 `lib/supabase/server.ts`를 쓴다 2) `components/stock/` 아래 새 `Section` 컴포넌트: `useStockTabData<행 타입>(url)`과 `TabStatus`·`toneClass`·`signed` 3) `components/stock/StockDetailTabs.tsx`의 `TabId` 유니온·`TABS` 배열·아래 삼항 렌더 체인에 추가 4) 순수 계산이 있으면 `lib/`에 빼고 `test/lib/`에 테스트 5) 색인 `기능별 찾기`·`API` 줄과 `app/CLAUDE.md`·`components/CLAUDE.md` 파일 표 |
 | 랭킹을 하나 더한다 | 1) 집계가 무거우면(candles 전체를 훑는 윈도 함수) 마이그레이션에 머티리얼라이즈드 뷰를 만들고 `create unique index`(`refresh ... concurrently`에 필요), `grant select ... to anon, authenticated`, `refresh_ranking_views()`를 `create or replace`로 다시 정의해 새 뷰를 넣고 `notify pgrst, 'reload schema'`. `20261122000002_volume_surge_view.sql`이 본보기다 2) `lib/rankings.ts`에 `getXxxRanking` 함수를 만든다(`RankingTableRow[]` 반환, `fetchStockMeta`로 종목명 붙임). 탭이 있으면 `types/ranking.ts`에 유니온 3) `app/rankings/` 아래 새 폴더의 `page.tsx`: `export const metadata`, `export const revalidate`, `searchParams` 대기, `RankingTabs`·`RankingTable` 4) `components/layout/LeftNav.tsx`의 `navItems` `/rankings` `children`에 링크, 허브 카드가 필요하면 `app/rankings/page.tsx` 5) 새 상수는 `lib/constants.ts`의 `RANKING` |
 | 테이블·컬럼을 더한다 | 1) `supabase/migrations/`에 새 파일(이름은 YYYYMMDDNNNNNN_설명.sql 꼴, 마지막 파일보다 뒤 날짜). `alter table`·`create table`, 새 테이블은 `enable row level security`와 정책, 뷰는 `with (security_invoker = on)`와 `grant select`, 실시간이 필요하면 `alter publication supabase_realtime add table` 2) `src/types/`의 타입(해당 파일이 있을 때) 3) 조회·쓰기 코드(서버는 `lib/supabase/server.ts`, 브라우저는 `client.ts`) 4) `main`에 push하면 `apply_migrations.yml`이 적용하니 푸시 뒤 실행 로그를 확인한다 5) 색인 `DB` 표와 `supabase/CLAUDE.md` 6) 수집기가 쓰는 컬럼이면 `stock-collector/`의 스크립트도(`chunked_upsert`는 행마다 키 조합이 같은 것끼리 묶어 NULL 덮어쓰기를 막는다) |
-| 수집 스크립트를 더한다 | 1) `stock-collector/`에 새 수집 스크립트: `from _utils import get_supabase, chunked_upsert, fetch_all`, 머리 주석에 소스·테이블·환경 변수 2) 새 패키지는 `stock-collector/requirements.txt`에 고정 버전으로 3) `.github/workflows/`에 새 워크플로: 기존 것을 복사해 `cron`(UTC)과 이름, `env`의 secrets 4) 랭킹에 영향을 주는 테이블이면 끝에 `supabase.rpc("refresh_ranking_views")` 5) 색인 `수집 작업` 표와 `stock-collector/CLAUDE.md`, `docs/CODEMAP.md`의 워크플로 표 6) 요청받지 않았으면 로컬 실행하지 않는다(서비스 롤 키로 운영 DB에 쓴다) |
+| 수집 스크립트를 더한다 | 1) `stock-collector/`에 새 수집 스크립트: `from _utils import get_supabase, chunked_upsert, fetch_all`, 머리 주석에 소스·테이블·환경 변수 2) 새 패키지는 `stock-collector/requirements.txt`에 고정 버전으로 3) `.github/workflows/`에 새 워크플로: 기존 것을 복사해 `cron`(UTC)과 이름, `env`의 secrets 4) 랭킹에 영향을 주는 테이블이면 끝에 `supabase.rpc("refresh_ranking_views")` 5) 색인 `수집 작업` 표와 `stock-collector/CLAUDE.md`, `.github/workflows/CLAUDE.md`의 파일 표 6) 요청받지 않았으면 로컬 실행하지 않는다(서비스 롤 키로 운영 DB에 쓴다) |
 | 상수를 바꾼다 | `lib/constants.ts`에서만 바꾼다. 쓰는 곳은 위 상수 표에서 찾는다. `STORAGE_KEYS` 값은 바꾸지 않는다. `RANKING.VOLUME_SURGE_LOOKBACK_DAYS`는 SQL(`v_volume_surge`)과 같이 바꿔야 한다(새 마이그레이션). `ENGAGEMENT_THRESHOLD`는 sitemap과 noindex가 함께 움직인다. 값 고정 테스트는 `test/lib/constants.test.ts` |
 | 새 페이지를 더한다 | 1) `app/` 아래 새 경로 폴더의 `page.tsx`(서버 컴포넌트가 기본, `params`·`searchParams`는 `await`). `export const metadata` 또는 `generateMetadata`에 제목 2) 색인에 넣을 페이지면 `app/sitemap.ts`에 항목을 더하고, 색인 제외면 `generateMetadata`의 `robots`를 `index: false`로(`/auth/` 아래는 `app/robots.ts`가 이미 막음) 3) 내비에 보여 줄 것이면 `components/layout/LeftNav.tsx`의 `navItems` 4) 로딩 화면은 같은 폴더의 `loading.tsx` 5) 로그인이 필요한 동작은 `useAuth()`의 `signInWithGoogle()`로 보낸다 6) 색인 `기능별 찾기` 줄과 `app/CLAUDE.md` 파일 표 |
 | 환경 변수를 더한다 | 코드에서 읽고, `.env.example`에 이름만 적고, 배포가 필요하면 Vercel 환경 변수, 수집기면 GitHub secrets와 해당 워크플로의 `env`에 넣는다. 이 색인의 `설정값`에 줄을 더한다. 값은 어디에도 적지 않는다 |
@@ -258,7 +257,7 @@
 | --- | --- |
 | KRX | 한국거래소 정규 시장. `candles.exchange = 'KRX'`, 차트 거래소 토글 `KRX`. 랭킹·기업정보의 일봉 기준은 모두 KRX |
 | NXT | 대체거래소(넥스트레이드). `candles.exchange = 'NXT'`로 수집은 되지만 차트의 NXT 단독 버튼은 `disabled`("준비 중") |
-| 통합(차트) | KRX 날짜를 기준으로 같은 날짜의 NXT가 있으면 고가 max·저가 min·거래량 합, 시가·종가는 KRX 값을 쓰는 합산. `components/stock/StockChartSection.tsx`의 `mergeCandles` |
+| 통합(차트) | KRX 날짜를 기준으로 같은 날짜의 NXT가 있으면 고가 max·저가 min·거래량 합, 시가·종가는 KRX 값을 쓰는 합산. `lib/candles.ts`의 `mergeCandles` |
 | 일봉·주봉·월봉 | `CandleType` = `daily`·`weekly`·`monthly`. DB에는 일봉만 있고 주·월봉은 브라우저에서 `lib/indicators.ts`의 `aggregateCandles`로 묶는다 |
 | 오늘 봉 | 장중 현재가로 만든 임시 봉(`todayCandle`, `useTodayCandle`). DB에 저장하지 않고 마지막 봉을 덮거나 뒤에 붙인다. 화면에 "15분 지연" |
 | 정규장 | KST 평일 09:00-15:30(`isMarketOpen`). 폴링은 16:20까지(`isBeforeBatchCollection`) |
@@ -292,7 +291,7 @@
 | --- | --- | --- |
 | [CLAUDE.md](../CLAUDE.md) | 저장소 작업 규칙, 찾아 들어가는 길, 일하는 방식, 문서에 남기는 규칙 | 에이전트가 처음 읽는다. 짧다 |
 | [docs/CLAUDE.md](CLAUDE.md) | 문서를 찾고 쓰는 법, 폴더 안내의 형식, 점검 | 문서를 만들거나 고칠 때 |
-| [CODEMAP.md](CODEMAP.md) | 소스 폴더 목록과 폴더 안내 링크, 안내가 없는 폴더(`tool/`, `.github/workflows/`, `.claude/skills/`)의 파일 표 | 폴더를 알면 그 폴더 `CLAUDE.md`로 간다 |
+| [CODEMAP.md](CODEMAP.md) | 소스 폴더→폴더 안내 표와 `.claude/skills/stock-tidy/`의 파일 표 | 폴더를 알면 그 폴더 `CLAUDE.md`로 간다 |
 | [decisions.md](decisions.md) | 사용자가 정한 것, 일하는 방식, 제품 결정, 아직 정하지 않은 것(미결) | `grep -n '^#'`로 절을 보고 그 절만 |
 | [history/README.md](history/README.md) | 작업 기록(왜 그렇게 됐나)의 주제별 색인 | 주제 표에서 최근 줄부터. 기록은 그때의 일이다 |
 | [README.md](README.md) | 초보자용 설명서의 목차와 읽는 순서. 프로젝트 주인을 위한 설명서이며 2026-09-23 소스 기준이라 그 뒤 기능이 빠져 있을 수 있다 | 일반 개념이 필요할 때만 |

@@ -6,12 +6,16 @@
 
 `src/lib/`의 순수 함수를 vitest로 검사한다(`npm test`, 설정은 루트 `vitest.config.ts`). 소스 경로를 따라 `test/lib/format.test.ts`처럼 둔다. 컴포넌트·훅·API 라우트·DB(Supabase)·수집 배치는 자동 테스트가 없다. 그쪽을 고치면 무엇을 어떻게 확인했는지 보고에 적는다. 전체 검사는 저장소 루트에서 `sh tool/check.sh`.
 
-테스트하지 않는 `src/lib/` 파일: `market.ts`(`next/cache`의 `unstable_cache`와 네트워크), `naver.ts`의 `fetchNaverJson`(네트워크), `naver-stocks.ts`·`market-indicators.ts`·`stock-summary.ts`·`stock-finance.ts`의 `fetch*`(네트워크. 같은 파일의 `parse*` 등 순수 함수는 테스트한다), `post-reactions.ts`(Supabase 클라이언트), `rankings.ts`(Supabase 조회), `query-client.ts`, `utils.ts`, `supabase/client.ts`·`supabase/server.ts`.
+테스트하지 않는 `src/lib/` 파일: `naver.ts`의 `fetchNaverJson`(네트워크), `naver-stocks.ts`·`market-indicators.ts`·`stock-summary.ts`·`stock-finance.ts`의 `fetch*`(네트워크. 같은 파일의 `parse*` 등 순수 함수는 테스트한다), `post-reactions.ts`(Supabase 클라이언트), `rankings.ts`(Supabase 조회), `query-client.ts`, `utils.ts`, `supabase/client.ts`·`supabase/server.ts`.
 
 ## 어디를 볼까
 
 | 하려는 일 | 볼 곳 | 관련 |
 | --- | --- | --- |
+| KRX·NXT 일봉 합치기를 고친다 | `lib/candles.test.ts`의 `mergeCandles` | 소스 `src/lib/candles.ts` |
+| 차트 숫자 표기·legend·인포바·툴팁 HTML을 고친다 | `lib/chart-format.test.ts`의 `formatAxisPrice`, `shortLegend`, `buildInfoBarHtml`, `buildTooltipHtml` | 소스 `src/lib/chart-format.ts` |
+| 차트 패널 높이 계산을 고친다 | `lib/chart-layout.test.ts`의 `calcPaneLayout`, `legendTops` | 소스 `src/lib/chart-layout.ts` |
+| 저장된 설정 병합을 고친다 | `lib/stored-settings.test.ts`의 `mergeStoredSettings` | 소스 `src/lib/stored-settings.ts` |
 | 금액·퍼센트·상대 시각 표기를 고친다 | `lib/format.test.ts`의 `formatKRWCompact`, `formatRelativeTime` | 소스 `src/lib/format.ts` |
 | 보조지표나 주봉·월봉 묶기를 고친다 | `lib/indicators.test.ts`의 `aggregateCandles`, `calcRSI` | 소스 `src/lib/indicators.ts` |
 | 차트 공매도·신용잔고 점 집계를 고친다 | `lib/short-credit.test.ts`의 `alignShortSales`, `alignCreditBalances`, `candleGroupKey` | 소스 `src/lib/short-credit.ts` |
@@ -48,6 +52,9 @@
 
 | 파일 | 내용 |
 | --- | --- |
+| `candles.test.ts` | `mergeCandles`: 빈 배열, NXT 없는 날은 KRX 그대로, 같은 날은 고가 max·저가 min·거래량 합·시가 종가는 KRX |
+| `chart-format.test.ts` | 차트 숫자 표기, 축 가격, 공매도·신용·RSI legend 문구, 기본·인포바·툴팁 HTML(MA·BB·메모 유무) |
+| `chart-layout.test.ts` | 패널 높이 계산(서브 패널 없음, 범위 안은 그대로, 넘치면 비율로 줄여 가격 패널 최소 높이 확보), legend 위치 |
 | `constants.test.ts` | `STORAGE_KEYS` 리터럴(`RECENT_STOCKS` 포함)이 바뀌지 않았는지 고정 |
 | `discussion.test.ts` | 아바타 글자(공백·기호·이모지), 해시로 색 칸 고르기, 종목별 글 수 세기(동률은 최근 글 먼저), 게시판 주소 쿼리 읽기·만들기 |
 | `format.test.ts` | 상대 시각, 원화 축약, 퍼센트, 천단위, 부호 숫자 표기와 등락 색 클래스 |
@@ -59,9 +66,10 @@
 | `pagination.test.ts` | 전체 쪽 수, 주소의 쪽 번호 다듬기, 쪽 번호 줄의 칸(처음·가운데·끝, 건너뜀) |
 | `parsers.test.ts` | Naver 응답 문자열의 정수·실수·소수·원화 단위 파싱 |
 | `recent-stocks.test.ts` | 최근 본 종목 추가(앞으로 이동·상한), localStorage 문자열 파싱, 자동완성 순서 |
-| `short-credit.test.ts` | 공매도·신용잔고 행 정규화(문자열 numeric), 일·주·월봉 점 맞추기(빈 날, null, 거래량 0), 주봉 묶음 키 |
+| `short-credit.test.ts` | 공매도·신용잔고 행 정규화(문자열 numeric), 일·주·월봉 점 맞추기(빈 날, null, 거래량 0), 주봉 묶음 키(`candleGroupKey`는 `lib/indicators`에서 가져온다) |
 | `stock-finance.test.ts` | 재무 응답의 기간·항목 정규화, 리서치 목록 정규화, 리포트 원문 주소 |
 | `stock-summary.test.ts` | 종목 요약·동일업종·호가 정규화, 금액 문자열 파싱, 범위 위치·괴리율·투자의견·금액 표기 |
+| `stored-settings.test.ts` | 저장 설정 병합: 비었거나 깨진 JSON은 기본값, 없는 키는 기본값으로 채움, 저장값이 기본값을 덮음 |
 | `time.test.ts` | KST 날짜·주말 판정(자정 경계), 체결일 문자열 정리 |
 
 ### `lib/supabase/`

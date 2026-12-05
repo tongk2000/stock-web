@@ -4,13 +4,14 @@
 
 ## 찾아 들어가는 길
 
-**소스도 문서도 통째로 읽지 않는다.** 위에서 한 단계씩 내려가 필요한 절과 기호만 읽는다. 폴더마다 `CLAUDE.md`(폴더 안내)가 있고, 그 폴더의 파일을 읽으면 자동으로 따라온다.
+**소스도 문서도 통째로 읽지 않는다.** 위에서 한 단계씩 내려가 필요한 절과 기호만 읽는다. 폴더마다 `CLAUDE.md`(폴더 안내)가 있고, 그 폴더의 파일을 읽으면 그 폴더와 위 폴더들의 안내가 자동으로 따라온다. 폴더 전체 목록은 [코드 지도](docs/CODEMAP.md)의 표.
 
 | 하려는 일 | 여기서 시작 | 그다음 |
 | --- | --- | --- |
-| 화면·라우트·API | [src 입구](src/CLAUDE.md) | 폴더 표에서 [app](src/app/CLAUDE.md)·[components](src/components/CLAUDE.md)·[lib](src/lib/CLAUDE.md)를 고른다 → 그 안내의 '어디를 볼까' → 적힌 기호를 `grep -n` |
+| 화면·라우트·API | [src 입구](src/CLAUDE.md) | 폴더 표에서 [app](src/app/CLAUDE.md)·[components](src/components/CLAUDE.md)(하위 `stock`·`chart`·`discussion`·`market`·`layout`마다 안내)·[lib](src/lib/CLAUDE.md)·[hooks](src/hooks/CLAUDE.md)·[contexts](src/contexts/CLAUDE.md)·[types](src/types/CLAUDE.md)를 고른다 → 그 안내의 '어디를 볼까' → 적힌 기호를 `grep -n` |
 | DB 스키마·RLS·뷰 | [supabase 안내](supabase/CLAUDE.md) | '어디를 볼까'에서 테이블을 만든 마이그레이션을 찾는다 |
-| 수집 배치(Python)와 일정 | [stock-collector 안내](stock-collector/CLAUDE.md) | 워크플로 표는 [코드 지도](docs/CODEMAP.md#githubworkflows) |
+| 수집 배치(Python)와 일정 | [stock-collector 안내](stock-collector/CLAUDE.md) | 워크플로(일정·secret)는 [workflows 안내](.github/workflows/CLAUDE.md) |
+| 검사 도구, 린트 기준선, 세션 훅 | [tool 안내](tool/CLAUDE.md) | |
 | 테스트 | [test 안내](test/CLAUDE.md) | '어디를 볼까'에서 고친 함수의 테스트를 찾는다 |
 | 어느 파일인지 모르는 기능·API·DB 테이블·설정값 | `grep -n '낱말' docs/INDEX.md` | 그 줄의 파일·테이블·테스트 |
 | 문서를 찾거나 쓴다 | [문서 안내](docs/CLAUDE.md) | |
@@ -20,7 +21,7 @@
 
 - 소스 파일은 먼저 목차를 본다: `python3 docs/outline.py <파일> [낱말]`이 함수·컴포넌트·안쪽 핸들러의 줄 범위와 주석 첫 문장을 보여 준다(TypeScript·TSX·Python). 그 범위만 읽는다. 폴더를 주면 파일마다 줄 수와 첫 설명이 나온다.
 - 큰 문서는 `grep -n '^#' <파일>`로 목차를 보고 그 절만 읽는다. [색인](docs/INDEX.md)은 grep으로 그 줄만.
-- 폴더 `CLAUDE.md`는 그 폴더의 파일을 읽을 때마다 딸려 오므로 짧게 둔다(24KB를 넘으면 `check-index.py`가 실패한다). 파일 표가 길어지면 표를 옆의 `FILES.md`로 뺀다. `FILES.md`는 저절로 읽히지 않으니 `grep -n '낱말'`로 찾는다.
+- 폴더 `CLAUDE.md`는 그 폴더와 아래 폴더의 파일을 읽을 때마다 딸려 오므로 짧게 둔다(24KB를 넘으면 `check-index.py`가 실패한다). 위 폴더의 안내에는 여러 하위 폴더에 걸친 것만 두고, 한 하위 폴더의 기호와 함정은 그 폴더의 안내로 내린다. 그래도 파일 표가 길면 표를 옆의 `FILES.md`로 뺀다. `FILES.md`는 저절로 읽히지 않으니 `grep -n '낱말'`로 찾는다.
 - 서브에이전트에 일을 맡길 때는 고칠 폴더와 읽을 안내(위 표의 어느 줄인지)를 프롬프트에 적는다.
 
 ## 일하는 방식
@@ -40,7 +41,7 @@
 
 | 이런 일이 있으면 | 여기를 고친다 |
 | --- | --- |
-| 소스 파일을 더하거나 지움 | 그 폴더 `CLAUDE.md`의 `## 파일` 표(안내가 없는 `tool/`·`.github/workflows/`·`.claude/skills/`는 [코드 지도](docs/CODEMAP.md)의 표). 새 파일의 머리에는 무엇이 들었는지 주석을 단다(`outline.py`가 그 문장을 보여 준다). 새 폴더면 `CLAUDE.md`를 만들고 코드 지도에 올린다. 한 파일이 800줄쯤을 넘으면 관심사별로 나눈다 |
+| 소스 파일을 더하거나 지움 | 그 폴더 `CLAUDE.md`의 `## 파일` 표(자기 안내가 없는 작은 폴더는 위 폴더의 표, `.claude/skills/`는 [코드 지도](docs/CODEMAP.md)의 표). 새 파일의 머리에는 무엇이 들었는지 주석을 단다(`outline.py`가 그 문장을 보여 준다). 새 폴더면 `CLAUDE.md`를 만들고 코드 지도에 올린다. 한 파일이 800줄쯤을 넘으면 관심사별로 나눈다 |
 | 기능·API·DB 테이블·설정값·수집 작업이 바뀜 | [색인](docs/INDEX.md)의 해당 표, 그 폴더 `CLAUDE.md`의 '어디를 볼까' |
 | 마이그레이션을 더함 | [supabase 안내](supabase/CLAUDE.md)의 파일 표와 '어디를 볼까', 색인의 'DB' 표, `src/types`의 타입 |
 | 동작이 바뀜 | 그 동작을 적은 문서. 바뀐 낱말로 `grep -rn '낱말' docs src/*/CLAUDE.md README.md` 해서 옛 서술이 남지 않게 한다 |

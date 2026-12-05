@@ -14,9 +14,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 | 있던 것 | 지금 있는 곳 |
 | --- | --- |
-| 아키텍처, 디렉토리 규약, 즐겨찾기 이중 저장소 | [src/CLAUDE.md](src/CLAUDE.md) |
+| 아키텍처, 디렉토리 규약 | [src/CLAUDE.md](src/CLAUDE.md) |
+| 즐겨찾기 이중 저장소 | [src/contexts/CLAUDE.md](src/contexts/CLAUDE.md) |
 | 인증 흐름, SEO, `params`는 Promise, 테마 플래시 | [src/app/CLAUDE.md](src/app/CLAUDE.md) |
-| 토론방 실시간, 차트 흐름, 스타일링 규약 | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
+| 스타일링 규약 | [src/components/CLAUDE.md](src/components/CLAUDE.md) |
+| 토론방 실시간 | [src/components/discussion/CLAUDE.md](src/components/discussion/CLAUDE.md) |
+| 차트 흐름 | [src/components/stock/CLAUDE.md](src/components/stock/CLAUDE.md), [src/components/chart/CLAUDE.md](src/components/chart/CLAUDE.md) |
 | 공통 상수, Supabase 클라이언트 선택 | [src/lib/CLAUDE.md](src/lib/CLAUDE.md) |
 | 마이그레이션 | [supabase/CLAUDE.md](supabase/CLAUDE.md) |
 | 토론 도배 방지 메모 | [docs/decisions.md](docs/decisions.md#토론-도배-방지) |

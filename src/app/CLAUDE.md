@@ -4,7 +4,7 @@
 
 ## 이 폴더
 
-App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기본이고 `lib/supabase/server.ts`로 읽은 데이터를 클라이언트 컴포넌트에 넘긴다(`'use client'` 페이지는 `auth/return`, `auth/setup`뿐). Route Handler는 `api/**`와 `auth/callback`. 루트에는 `layout.tsx`, `not-found.tsx`, `sitemap.ts`, `robots.ts`, `globals.css`. 화면 부품은 [components](../components/CLAUDE.md), 랭킹 쿼리와 `naver.ts`는 [lib](../lib/CLAUDE.md), 전역 상태·훅·타입은 [src 입구](../CLAUDE.md).
+App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기본이고 `lib/supabase/server.ts`로 읽은 데이터를 클라이언트 컴포넌트에 넘긴다(`'use client'` 페이지는 `auth/return`, `auth/setup`뿐). Route Handler는 `api/**`와 `auth/callback`. 루트에는 `layout.tsx`, `not-found.tsx`, `sitemap.ts`, `robots.ts`, `globals.css`. 화면 부품은 [components](../components/CLAUDE.md), 랭킹 쿼리와 `naver.ts`는 [lib](../lib/CLAUDE.md), 전역 상태는 [contexts](../contexts/CLAUDE.md), 훅은 [hooks](../hooks/CLAUDE.md), DB 행 타입은 [types](../types/CLAUDE.md).
 
 ## 어디를 볼까
 
@@ -39,7 +39,7 @@ App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기�
 | 호가 | `api/stocks/[code]/orderbook/route.ts`의 `GET` | `lib/stock-summary.ts` `fetchOrderBook`. 쓰는 곳 `useOrderBook` |
 | 재무 탭(`?period=annual\|quarter`) | `api/stocks/[code]/finance/route.ts`의 `GET` | `lib/stock-finance.ts` `fetchFinance`. 쓰는 곳 `FinanceSection`(자체 `fetch`) |
 | 리서치 탭 | `api/stocks/[code]/research/route.ts`의 `GET` | `lib/stock-finance.ts` `fetchResearch`. 쓰는 곳 `useStockTabData` |
-| 색인 기준, 사이트맵, robots | `constants.ts`의 `ENGAGEMENT_THRESHOLD`, `sitemap.ts`의 `sitemap`, `robots.ts`의 `robots` | 글 상세 `isIndexable`과 같은 상수 |
+| 색인 기준, 사이트맵, robots | `lib/constants.ts`의 `ENGAGEMENT_THRESHOLD`, `sitemap.ts`의 `sitemap`, `robots.ts`의 `robots` | 글 상세 `isIndexable`과 같은 상수 |
 | Provider 순서, 테마 스크립트, 기본 메타데이터, 뷰포트 | `layout.tsx`의 `RootLayout`, `scriptStr`, `metadata`, `viewport` | '지킬 것' |
 | 색 토큰(캔버스·카드·브랜드 파랑·등락 색), 다크 모드 값 | `globals.css`의 `:root`, `.dark`, `@theme inline` | 쓰는 법은 [components 안내](../components/CLAUDE.md)의 '디자인 규약' |
 
@@ -54,7 +54,7 @@ App Router의 라우트다. 페이지(`page.tsx`)는 서버 컴포넌트가 기�
 - **테마 플래시.** `<head>`의 인라인 스크립트 `scriptStr`이 하이드레이션 전에 localStorage의 `STORAGE_KEYS.THEME`을 읽어 `<html>`에 `light`/`dark`를 붙인다. `ThemeProvider`만 믿지 말고 이 스크립트가 살아 있는지 본다. 키는 상수로 주입되고 `<html>`에 `suppressHydrationWarning`이 있다. 리터럴은 바꾸지 않는다.
 - **`viewport-fit=cover`**(`layout.tsx`의 `viewport`). 화면 끝까지 그리고 노치·홈 인디케이터는 `env(safe-area-inset-*)`로 직접 띄운다(모바일 머리의 위, `BottomBar`의 아래, `<body>`의 좌우). 이 설정을 빼면 `env()`가 0이 되어 하단 바가 화면 끝에 붙는다.
 - **Provider 순서**(`RootLayout`): `ThemeProvider` → `AuthProvider` → `FavoritesProvider`(`useAuth`를 쓰니 Auth 안쪽) → `SidebarProvider` → `QueryProvider` → `AppHeader`, (`LeftNav`, `children`, `SiteFooter`), `BottomBar`. `QueryProvider`가 헤더까지 감싸야 헤더의 지수 띠(`IndexTicker`)와 페이지가 같은 쿼리(`market-overview`)를 나눠 쓴다.
-- **주소는 메뉴 묶음을 따른다.** 시장(`/indices`, `/indicators`, `/industries`, `/themes`, `/news`), 랭킹(`/rankings/**`), 커뮤니티(`/discussions`). 업종·테마는 2026-12-04 하루 동안 `/rankings/` 아래에 있었고 그 주소는 `next.config.ts`의 `redirects`가 새 주소로 보낸다. 새 페이지를 더하면 `components/layout/LeftNav.tsx`의 `navGroups`에도 맞는 묶음에 넣는다.
+- **주소는 메뉴 묶음을 따른다.** 시장(`/indices`, `/indicators`, `/industries`, `/themes`, `/news`), 랭킹(`/rankings/**`), 커뮤니티(`/discussions`). 업종·테마는 2026-12-04 하루 동안 `/rankings/` 아래에 있었고 그 주소는 `next.config.ts`의 `redirects`가 새 주소로 보낸다. 새 페이지를 더하면 `components/layout/LeftNav.tsx`의 `navGroups`에도 맞는 묶음에 넣는다([layout 안내](../components/layout/CLAUDE.md)).
 - **페이지 틀은 `PageShell`.** 페이지에서 `<main>`과 폭을 직접 잡지 않는다(`components/layout/PageShell.tsx`). 본문 아래 `SiteFooter`가 붙으니 `min-h-screen`을 쓰면 꼬리말이 화면 밖으로 밀린다.
 - **시장 지수는 네이버를 서버에서 부른다**(`lib/market-index.ts`). 홈과 지수 페이지는 첫 화면용으로 서버에서 한 번 읽고(홈은 `Suspense` 안), 이후는 클라이언트가 `/api/market/indices`를 폴링한다. 이 라우트는 `Cache-Control: s-maxage=20`으로 CDN에 맡기고, 국내 지수를 하나도 못 받으면 502다. `api/market/indices/[code]/candles`는 코드가 KOSPI·KOSDAQ·KPI200이 아니면 400.
 - **외부 API 실패 처리가 라우트마다 다르다.** `quote`·`flow`·`news`·`disclosures`는 `fetchNaverJson`(3초 타임아웃, `next.revalidate` 60·60·300·300초)이 `null`이면 502 `upstream failed`, 코드가 6자리 숫자가 아니면 400. 새 라우트도 같다: `summary`·`orderbook`·`finance`·`research`는 코드가 틀리면 400, 받지 못하면 502(`fetchNaverJson` 캐시 30·15·3600·600초). 응답 `Cache-Control`은 `summary` `s-maxage=20`, `orderbook` `s-maxage=10`, `finance`·`research`는 지정하지 않는다. `api/market/indicators`는 묶음을 하나도 못 받을 때만 502이고 `s-maxage=60`이다(일부만 받으면 받은 것만 담는다). `finance`의 `period`는 `quarter`가 아니면 `annual`로 본다. `company-info`는 Naver를 1.2초 타임아웃으로 보강에만 쓰고 실패해도 응답하며, Supabase `select`가 실패하면 컬럼을 줄여 한 번 더 조회한다. `api/stock/today*`는 `cache: 'no-store'`.
