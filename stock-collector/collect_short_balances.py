@@ -1,7 +1,7 @@
 """공매도 잔고 수집 스크립트 (pykrx → Supabase).
 
 KRX 는 공매도 잔고를 **T+2 영업일 18:00 KST** 에 공시한다. 따라서
-평일 18:10 KST 에 1차 수집, 20:00 KST 에 누락분 재수집으로 운영한다.
+평일 18:13 KST 에 1차 수집, 20:07 KST 에 누락분 재수집으로 운영한다.
 
 모드:
   --mode daily    : 오늘 기준 T-2 영업일 1일치 수집 (기본 cron)
@@ -22,6 +22,7 @@ from _utils import (
     chunked_upsert,
     get_last_business_day,
     get_supabase,
+    iso_date,
     prev_business_day,
     recent_business_days,
 )
@@ -31,13 +32,9 @@ supabase = get_supabase()
 MARKETS = ("KOSPI", "KOSDAQ")
 
 
-def _iso(yyyymmdd: str) -> str:
-    return f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:]}"
-
-
 def fetch_rows(yyyymmdd: str) -> list[dict]:
     """해당 일자의 KOSPI+KOSDAQ 공매도 잔고 rows 반환. 없으면 빈 리스트."""
-    iso = _iso(yyyymmdd)
+    iso = iso_date(yyyymmdd)
     rows: list[dict] = []
     for market in MARKETS:
         try:

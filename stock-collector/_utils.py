@@ -4,11 +4,17 @@ Supabase 클라이언트 팩토리, 영업일 계산, 청크 upsert 등
 `collect_*.py` 가 반복해서 쓰는 헬퍼를 모아둔 모듈.
 """
 
+import io
 import os
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import datetime, timedelta
 
+import requests
 from dotenv import load_dotenv
 from supabase import Client, create_client
+
+DART_BASE_URL = "https://opendart.fss.or.kr/api"
 
 
 def get_supabase() -> Client:
@@ -107,3 +113,38 @@ def chunked_upsert(
     for group in groups.values():
         for i in range(0, len(group), chunk):
             supabase.table(table).upsert(group[i:i + chunk], on_conflict=on_conflict).execute()
+
+
+def iso_date(yyyymmdd: str) -> str:
+    """'YYYYMMDD' → 'YYYY-MM-DD'."""
+    return f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:]}"
+
+
+def get_dart_corp_list(api_key: str) -> list[dict]:
+    """DART 상장사 목록 다운로드(corpCode.xml ZIP → XML). 종목코드가 있는 회사만
+    [{corp_code, corp_name, stock_code}]로 돌려준다."""
+    url = f"{DART_BASE_URL}/corpCode.xml"
+    res = requests.get(url, params={"crtfc_key": api_key}, timeout=30)
+    z = zipfile.ZipFile(io.BytesIO(res.content))
+    root = ET.fromstring(z.read("CORPCODE.xml"))
+    corps = []
+    for item in root.findall("list"):
+        stock_code = item.findtext("stock_code", "").strip()
+        if stock_code:  # 상장사만
+            corps.append({
+                "corp_code": item.findtext("corp_code", "").strip(),
+                "corp_name": item.findtext("corp_name", "").strip(),
+                "stock_code": stock_code,
+            })
+    return corps
+
+
+def fetch_latest_quarters(supabase: Client) -> dict[str, tuple[int, int]]:
+    """financials 테이블에서 종목별 최신 (year, quarter)."""
+    latest: dict[str, tuple[int, int]] = {}
+    for row in fetch_all(supabase, "financials", "stock_code, year, quarter"):
+        code = row["stock_code"]
+        yq = (row["year"], row["quarter"])
+        if code not in latest or yq > latest[code]:
+            latest[code] = yq
+    return latest

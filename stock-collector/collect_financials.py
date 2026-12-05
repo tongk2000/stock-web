@@ -25,39 +25,14 @@ import time
 import requests
 from datetime import datetime
 
-from _utils import fetch_stock_codes, fit_numeric, get_supabase
+from _utils import DART_BASE_URL, fetch_stock_codes, fit_numeric, get_dart_corp_list, get_supabase
 
 supabase = get_supabase()
 
 DART_API_KEY = os.environ["DART_API_KEY"]
-DART_BASE_URL = "https://opendart.fss.or.kr/api"
 
 # 분기 → DART 보고서 코드
 REPRT_CODE_MAP = {1: "11013", 2: "11012", 3: "11014", 4: "11011"}
-
-
-def get_corp_list():
-    """DART 상장사 목록 다운로드 (고유번호 → 종목코드 매핑). ZIP → XML 파싱."""
-    import zipfile
-    import xml.etree.ElementTree as ET
-    import io
-
-    url = f"{DART_BASE_URL}/corpCode.xml"
-    res = requests.get(url, params={"crtfc_key": DART_API_KEY}, timeout=30)
-    z = zipfile.ZipFile(io.BytesIO(res.content))
-    xml_data = z.read("CORPCODE.xml")
-    root = ET.fromstring(xml_data)
-
-    corps = []
-    for item in root.findall("list"):
-        stock_code = item.findtext("stock_code", "").strip()
-        if stock_code:  # 상장사만
-            corps.append({
-                "corp_code": item.findtext("corp_code", "").strip(),
-                "corp_name": item.findtext("corp_name", "").strip(),
-                "stock_code": stock_code,
-            })
-    return corps
 
 
 def get_financial_data(corp_code: str, year: int, quarter: int):
@@ -183,7 +158,7 @@ def main(shard: int, shards: int):
     # stocks 에 없는 종목을 upsert 하면 financials_stock_code_fkey 위반으로 전체가 중단된다
     known_codes = fetch_stock_codes(supabase)
     corps = sorted(
-        (c for c in get_corp_list() if c["stock_code"] in known_codes),
+        (c for c in get_dart_corp_list(DART_API_KEY) if c["stock_code"] in known_codes),
         key=lambda c: c["stock_code"],
     )
     # 조각마다 같은 목록을 같은 순서로 받아 shard 번째부터 shards 칸씩 건너뛴다

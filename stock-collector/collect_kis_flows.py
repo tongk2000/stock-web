@@ -6,7 +6,7 @@ KIS 실전 키로 종목마다 두 TR을 부른다.
   - 신용잔고 일별추이 FHPST04760000: 기준일부터 거꾸로 30영업일
 
 모드:
-  --mode daily    : 공매도 최근 14일, 신용잔고 최근 30영업일(각 종목 1회씩)
+  --mode daily    : 공매도 최근 14일, 신용잔고 최근 45일(달력일, 각 종목 1회씩)
   --mode backfill : 최근 365일
 
 환경 변수:
@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 
 import requests
 
-from _utils import chunked_upsert, fetch_stock_codes, fit_numeric, get_supabase
+from _utils import chunked_upsert, fetch_stock_codes, fit_numeric, get_supabase, iso_date
 
 supabase = get_supabase()
 
@@ -115,10 +115,6 @@ def _float(v) -> float | None:
         return None
 
 
-def _iso(yyyymmdd: str) -> str:
-    return f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:]}"
-
-
 def fetch_short(headers: dict, code: str, start: datetime, end: datetime) -> list[dict]:
     """[start, end] 공매도 일별 체결. 창을 SHORT_WINDOW_DAYS씩 나눠 부른다."""
     rows: dict[str, dict] = {}
@@ -137,7 +133,7 @@ def fetch_short(headers: dict, code: str, start: datetime, end: datetime) -> lis
                 continue
             rows[d] = {
                 "stock_code": code,
-                "date": _iso(d),
+                "date": iso_date(d),
                 "short_volume": _int(o.get("ssts_cntg_qty")),
                 "short_value": _int(o.get("ssts_tr_pbmn")),
                 "short_volume_ratio": fit_numeric(_float(o.get("ssts_vol_rlim")), 4),
@@ -170,7 +166,7 @@ def fetch_credit(headers: dict, code: str, start: datetime, end: datetime) -> li
             amount = _int(o.get("whol_loan_rmnd_amt"))
             rows[d] = {
                 "stock_code": code,
-                "date": _iso(d),
+                "date": iso_date(d),
                 "loan_balance_shares": _int(o.get("whol_loan_rmnd_stcn")),
                 # 금액 단위는 만원(삼성전자 잔고 수량×평균단가로 맞춰 봄)
                 "loan_balance_amount": amount * 10000 if amount is not None else None,

@@ -12,6 +12,7 @@
                        dividend, dividend_yield, foreign_ownership_ratio
   - FinanceDataReader: sector, listing_date
   - DART             : capital (자본금, 최근 연간 사업보고서)
+  ※ pykrx 경로(주식수·시총·DPS·외국인지분율)는 2026-11 기준 KRX 로그인 요구로 빈 결과다.
 
 환경 변수:
   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DART_API_KEY
@@ -19,23 +20,27 @@
 실행 주기: 매주 1회 (시장 마감 후)
 """
 
-import io
 import os
 import time
-import xml.etree.ElementTree as ET
-import zipfile
 from datetime import datetime
 
 import FinanceDataReader as fdr
 import requests
 from pykrx import stock
 
-from _utils import chunked_upsert, fetch_all, fetch_stock_keys, get_last_business_day, get_supabase
+from _utils import (
+    DART_BASE_URL,
+    chunked_upsert,
+    fetch_latest_quarters,
+    fetch_stock_keys,
+    get_dart_corp_list,
+    get_last_business_day,
+    get_supabase,
+)
 
 supabase = get_supabase()
 
 DART_API_KEY = os.environ.get("DART_API_KEY", "")
-DART_BASE_URL = "https://opendart.fss.or.kr/api"
 MARKETS = ["KOSPI", "KOSDAQ"]
 
 
@@ -174,23 +179,6 @@ def collect_listing_info() -> dict[str, dict]:
 # 3. DART: 자본금
 # ──────────────────────────────────────────────────────────────
 
-def _get_corp_list() -> list[dict]:
-    url = f"{DART_BASE_URL}/corpCode.xml"
-    res = requests.get(url, params={"crtfc_key": DART_API_KEY}, timeout=30)
-    z = zipfile.ZipFile(io.BytesIO(res.content))
-    root = ET.fromstring(z.read("CORPCODE.xml"))
-    corps = []
-    for item in root.findall("list"):
-        stock_code = item.findtext("stock_code", "").strip()
-        if stock_code:
-            corps.append({
-                "corp_code": item.findtext("corp_code", "").strip(),
-                "corp_name": item.findtext("corp_name", "").strip(),
-                "stock_code": stock_code,
-            })
-    return corps
-
-
 def _get_capital(corp_code: str, year: int) -> int | None:
     """DART 사업보고서에서 자본금(원) 추출. 연결재무제표 → 별도재무제표 순으로 시도."""
     for fs_div in ("CFS", "OFS"):
@@ -225,7 +213,7 @@ def collect_dart_capital() -> dict[str, int]:
         print("  DART_API_KEY 미설정 — 자본금 수집 건너뜀")
         return {}
 
-    corps = _get_corp_list()
+    corps = get_dart_corp_list(DART_API_KEY)
     year = datetime.now().year - 1  # 직전 사업연도
     print(f"  DART 상장사 {len(corps)}개 자본금 수집 (기준연도: {year})...")
 
@@ -246,17 +234,6 @@ def collect_dart_capital() -> dict[str, int]:
 # ──────────────────────────────────────────────────────────────
 # 4. DB 업데이트
 # ──────────────────────────────────────────────────────────────
-
-def _get_latest_quarters() -> dict[str, tuple[int, int]]:
-    """financials 테이블에서 종목별 최신 (year, quarter)."""
-    latest: dict[str, tuple[int, int]] = {}
-    for row in fetch_all(supabase, "financials", "stock_code, year, quarter"):
-        code = row["stock_code"]
-        yq = (row["year"], row["quarter"])
-        if code not in latest or yq > latest[code]:
-            latest[code] = yq
-    return latest
-
 
 def run_stocks_update(
     pykrx_data: dict[str, dict],
@@ -296,7 +273,7 @@ _FINANCIAL_FIELDS = ("dividend",)  # 나머지 비율은 calculate_ratios.py 가
 
 
 def run_financials_update(pykrx_data: dict[str, dict]) -> None:
-    latest_quarters = _get_latest_quarters()
+    latest_quarters = fetch_latest_quarters(supabase)
     rows = []
     for code, market_data in pykrx_data.items():
         if code not in latest_quarters:

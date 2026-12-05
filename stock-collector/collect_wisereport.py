@@ -27,7 +27,7 @@ from difflib import SequenceMatcher
 import requests
 from bs4 import BeautifulSoup
 
-from _utils import chunked_upsert, fetch_all, fetch_stock_keys, fit_numeric, get_supabase
+from _utils import chunked_upsert, fetch_latest_quarters, fetch_stock_keys, fit_numeric, get_supabase
 
 supabase = get_supabase()
 
@@ -140,15 +140,6 @@ _STOCK_FIELDS = ("face_value", "float_shares", "description", "listing_date", "s
 _FINANCIAL_FIELDS = ("ev_ebitda", "dividend")
 
 
-def _latest_quarters() -> dict[str, tuple[int, int]]:
-    latest: dict[str, tuple[int, int]] = {}
-    for row in fetch_all(supabase, "financials", "stock_code, year, quarter"):
-        yq = (row["year"], row["quarter"])
-        if row["stock_code"] not in latest or yq > latest[row["stock_code"]]:
-            latest[row["stock_code"]] = yq
-    return latest
-
-
 def main() -> None:
     print("=== WiseReport 기업 개요 보강 시작 ===")
     keys = fetch_stock_keys(supabase)
@@ -175,7 +166,7 @@ def main() -> None:
         chunked_upsert(supabase, "stocks", stock_rows, on_conflict="code")
     print(f"[stocks] {len(stock_rows)}개 종목 업데이트")
 
-    latest = _latest_quarters()
+    latest = fetch_latest_quarters(supabase)
     fin_rows = []
     for code, d in data.items():
         if code not in latest:
