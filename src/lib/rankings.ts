@@ -4,8 +4,9 @@
  * 각 함수는 RSC에서 호출되어 RankingTable에 바로 넣을 수 있는
  * `RankingTableRow[]`를 반환합니다.
  *
- * Supabase view (v_daily_change / v_latest_financials / v_52w_extremes)는
- * supabase/migrations/20260419000001_add_ranking_views.sql 에 정의돼 있습니다.
+ * 읽는 뷰는 처음 `supabase/migrations/20260419000001_add_ranking_views.sql`에서 만들었고,
+ * v_daily_change·v_52w_extremes는 `20261122000001_ranking_materialized_views.sql`에서
+ * 머티리얼라이즈드 뷰로 다시 정의됐습니다. 뷰마다 정의된 파일은 `supabase/CLAUDE.md`의 '어디를 볼까'에 있습니다.
  *
  * 거래대금·상승률·하락률은 네이버의 실시간 목록(`lib/naver-stocks.ts`)을 먼저 쓰고,
  * 받지 못했을 때만 DB 뷰(일봉 수집 뒤에야 바뀐다)로 돌아갑니다. 나머지는 DB 뷰입니다.

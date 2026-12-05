@@ -1,3 +1,4 @@
+/** 스크롤 방향에 따라 모바일 하단바를 보일지 돌려주는 훅. */
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -5,7 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 const SCROLL_THRESHOLD = 5;
 
 /**
- * 스크롤 방향에 따라 헤더 표시 여부를 반환합니다.
+ * 스크롤 방향에 따라 모바일 하단바 표시 여부를 반환합니다.
  * - 최상단: 항상 표시
  * - 위로 스크롤: 표시
  * - 아래로 스크롤: 숨김

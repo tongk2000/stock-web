@@ -1,3 +1,4 @@
+/** 최근 본 종목을 localStorage에서 읽고(`useSyncExternalStore`) 기록·삭제하는 훅과 함수. */
 'use client';
 
 import { useSyncExternalStore } from 'react';

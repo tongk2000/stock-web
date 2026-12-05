@@ -70,7 +70,7 @@ export function parseDecimalOrNull(value: string | undefined): number | null {
  * 한국식 단위가 섞인 금액 문자열("1.23조 4,560억" 같은)을 원 단위 정수로 변환합니다.
  * 단위가 없으면 `parseDecimalOrNull` 폴백을 거칩니다.
  *
- * @example parseKrwAmount("1.23조 4560억")  // 1_234_560_000_000
+ * @example parseKrwAmount("1조 2345억")    // 1_234_500_000_000
  * @example parseKrwAmount("1억")            // 100_000_000
  * @example parseKrwAmount("1234")           // 1234
  */

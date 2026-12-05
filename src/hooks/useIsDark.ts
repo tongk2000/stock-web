@@ -3,7 +3,7 @@
  *
  * <html> 요소의 class 속성('dark')을 MutationObserver로 감시하여
  * ThemeProvider가 테마를 변경할 때 즉시 반응합니다.
- * CandleChart의 차트 테마 색상 결정에 사용됩니다.
+ * 종목 차트(StockChartSection)와 지수 차트(IndexChart)가 CandleChart에 넘길 테마 색을 정하는 데 씁니다.
  */
 
 'use client';

@@ -1,3 +1,4 @@
+/** 입력 중인 검색어로 `stocks`에서 종목 후보를 찾는 훅(디바운스). 검색창과 글쓰기가 쓴다. */
 'use client';
 
 import { useEffect, useState } from 'react';

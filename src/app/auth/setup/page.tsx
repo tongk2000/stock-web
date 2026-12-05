@@ -3,7 +3,8 @@
  *
  * 신규 가입 시 /auth/callback에서 리다이렉트됩니다.
  * 닉네임(2~20자)을 입력받아 profiles 테이블에 저장하고
- * onboarded=true로 업데이트한 뒤 ?next= 경로(없으면 홈)로 이동합니다.
+ * onboarded=true로 업데이트한 뒤 sessionStorage에 저장해 둔 복귀 경로(`STORAGE_KEYS.POST_AUTH_NEXT`,
+ * 내부 경로만, 없으면 홈)로 이동합니다.
  *
  * 화면은 `PageShell` 안의 가운데 정렬된 `Card` 하나(max-w-sm).
  *

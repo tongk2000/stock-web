@@ -50,7 +50,7 @@ export const STORAGE_KEYS = {
 
 /**
  * 차트 보조지표 — 이동평균선 기본 기간.
- * StockChartSection과 CandleChart 양쪽에서 동일하게 사용됩니다.
+ * 종목 차트(StockChartSection)와 지수 차트(IndexChart)가 같이 씁니다.
  */
 export const MA_PERIODS = [5, 20, 60, 120] as const;
 

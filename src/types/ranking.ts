@@ -2,16 +2,6 @@
  * 랭킹 페이지(/rankings/*) 공용 타입
  */
 
-import type { Stock } from './stock';
-
-/** 랭킹 테이블 한 행에 들어갈 종목 정보 + 지표값 */
-export type RankingRow = Pick<Stock, 'code' | 'name' | 'market'> & {
-  /** 정렬 기준이 된 메트릭 값 (포맷 전 raw) */
-  metric: number | null;
-  /** 메트릭 외 함께 보여줄 보조 지표 (옵션) */
-  secondary?: { label: string; value: string }[];
-};
-
 /** view: v_daily_change */
 export type DailyChangeRow = {
   stock_code: string;

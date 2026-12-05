@@ -1,3 +1,4 @@
+/** 루트 레이아웃: Provider 중첩 순서, 테마 깜빡임을 막는 인라인 스크립트, 기본 메타데이터와 뷰포트, 앱 쉘 배치. */
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import QueryProvider from "@/components/layout/query-provider";
@@ -80,8 +81,9 @@ export default function RootLayout({
        *  └────────┴────────────────────────────┘
        *
        * [모바일]
-       *  ┌─────────────────────────────────────┐  ← AppHeader (h-12, 스크롤과 함께 올라감)
-       *  │ 브랜드                      지수 띠  │
+       *  ┌─────────────────────────────────────┐  ← AppHeader (두 줄, 스크롤과 함께 올라감)
+       *  │ 브랜드                     장 상태  │
+       *  │ 지수 띠(가로로 민다)                 │
        *  ├─────────────────────────────────────┤
        *  │   {children}                         │
        *  ├─────────────────────────────────────┤  ← BottomBar (fixed)

@@ -1,3 +1,4 @@
+/** 시장지표(`/api/market/indicators`)를 TanStack Query로 읽고 1분마다 다시 받는 훅. */
 'use client';
 
 import { useQuery } from '@tanstack/react-query';

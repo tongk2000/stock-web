@@ -1,7 +1,7 @@
 /**
  * DiscussionSearchForm
  *
- * 토론 검색 폼(`SearchForm`과 같은 모양: h-10 입력, 16px 돋보기). 일반 HTML form이라 엔터 제출 시 `/discussions?q=...`로 네비게이션되어
+ * 토론 검색 폼(`SearchForm`과 같은 모양이고 입력 높이만 h-9, 16px 돋보기). 일반 HTML form이라 엔터 제출 시 `/discussions?q=...`로 네비게이션되어
  * URL 북마크/공유가 가능합니다. 검색하면 쪽 번호는 1쪽으로 돌아가고 정렬·범위는 유지됩니다.
  */
 

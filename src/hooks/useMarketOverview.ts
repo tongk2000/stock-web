@@ -1,3 +1,4 @@
+/** 시장 지수 요약(`/api/market/indices`)을 TanStack Query로 읽고 장중 30초·그 밖 5분마다 다시 받는 훅. */
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
