@@ -10,6 +10,10 @@
  * 로그인 상태가 바뀌면 자동으로 저장소를 전환합니다.
  * 로그인 시점에 localStorage에 쌓인 즐겨찾기를 서버로 병합(upsert)하고
  * localStorage는 비웁니다. LeftNav의 즐겨찾기 섹션과 FavoriteButton에서 사용합니다.
+ *
+ * 순서: 배열 순서가 곧 화면 순서. 드래그로 바꾸면(`reorderFavorites`) 로컬은 배열째 저장하고,
+ * 서버는 `reorder_favorites` RPC로 `sort_order`를 다시 매긴다. 새로 더한 행은 `sort_order`가
+ * null이라 서버 정렬(`nulls last`, `created_at`)에서도 맨 뒤다.
  */
 
 'use client';
@@ -29,6 +33,8 @@ interface FavoritesContextType {
   addFavorite: (stock: FavoriteStock) => void;
   removeFavorite: (code: string) => void;
   isFavorite: (code: string) => boolean;
+  /** codes 순서대로 목록을 다시 놓는다(드래그 정렬) */
+  reorderFavorites: (codes: string[]) => void;
 }
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
@@ -92,6 +98,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
         .from('favorites')
         .select('stock_code, stock_name')
         .eq('user_id', user.id)
+        .order('sort_order', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: true });
       if (cancelled) return;
       if (data) {
@@ -141,13 +148,30 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     });
   }, [user]);
 
+  const reorderFavorites = useCallback((codes: string[]) => {
+    setFavorites((prev) => {
+      const byCode = new Map(prev.map((f) => [f.code, f]));
+      const next = codes.flatMap((c) => byCode.get(c) ?? []);
+      // codes에 빠진 것이 있으면(다른 곳에서 막 더한 종목) 뒤에 그대로 둔다
+      for (const f of prev) if (!codes.includes(f.code)) next.push(f);
+
+      if (user) {
+        const supabase = createClient();
+        supabase.rpc('reorder_favorites', { codes: next.map((f) => f.code) }).then();
+      } else {
+        saveLocal(next);
+      }
+      return next;
+    });
+  }, [user]);
+
   const isFavorite = useCallback(
     (code: string) => favorites.some((f) => f.code === code),
     [favorites],
   );
 
   return (
-    <FavoritesContext.Provider value={{ favorites, addFavorite, removeFavorite, isFavorite }}>
+    <FavoritesContext.Provider value={{ favorites, addFavorite, removeFavorite, isFavorite, reorderFavorites }}>
       {children}
     </FavoritesContext.Provider>
   );

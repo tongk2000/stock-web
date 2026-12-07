@@ -5,6 +5,7 @@
  *
  * 즐겨찾기한 종목의 최근 주가 현황을 카드 그리드로 보여줍니다.
  * 각 종목의 최신 2개 일봉(KRX)으로 현재가와 등락률을 계산합니다.
+ * 카드를 끌어 순서를 바꿉니다(`FavoriteSortable`. 모바일은 길게 누른 뒤 끈다).
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -15,6 +16,7 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { Card, cardClass } from '@/components/ui/card';
 import { formatPercent, formatSigned, toneClass } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { FavoriteSortable, dragHandleClass } from '@/components/stock/FavoriteSortable';
 
 const POLL_MS = 30_000;
 
@@ -129,15 +131,25 @@ export default function FavoriteStockPrices() {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
-      {favorites.map((stock) => {
+    <FavoriteSortable
+      layout="grid"
+      className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4"
+      renderItem={(stock, { ref, style, handleProps, isDragging }) => {
         const price = priceMap.get(stock.code);
 
         return (
           <Link
             key={stock.code}
+            ref={ref}
+            style={style}
+            {...handleProps}
             href={`/stocks/${stock.code}`}
-            className={cn(cardClass, 'block px-3.5 py-3 transition-colors hover:border-foreground/20')}
+            className={cn(
+              cardClass,
+              dragHandleClass,
+              'block px-3.5 py-3 transition-colors hover:border-foreground/20',
+              isDragging && 'cursor-grabbing border-foreground/20 shadow-lg',
+            )}
           >
             <div className="flex items-baseline justify-between gap-1.5">
               <span className="truncate text-sm font-semibold text-foreground">
@@ -173,7 +185,7 @@ export default function FavoriteStockPrices() {
             )}
           </Link>
         );
-      })}
-    </div>
+      }}
+    />
   );
 }

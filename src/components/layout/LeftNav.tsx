@@ -39,6 +39,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/components/theme-provider';
 import { useFavorites } from '@/contexts/FavoritesContext';
+import { FavoriteSortable, dragHandleClass } from '@/components/stock/FavoriteSortable';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { removeRecentStock, useRecentStocks } from '@/hooks/useRecentStocks';
@@ -232,17 +233,24 @@ export function LeftNav() {
                 종목 페이지에서 별표를 누르면 여기에 모입니다.
               </p>
             ) : (
-              <div className="space-y-0.5">
-                {favorites.map((stock) => {
+              <FavoriteSortable
+                layout="list"
+                className="space-y-0.5"
+                renderItem={(stock, { ref, style, handleProps, isDragging }) => {
                   const isActive = pathname === `/stocks/${stock.code}`;
                   return (
                     <div
                       key={stock.code}
+                      ref={ref}
+                      style={style}
+                      {...handleProps}
                       className={cn(
                         'group flex h-9 items-center gap-1 rounded-lg pl-3 pr-1.5 transition-colors sm:h-8',
+                        dragHandleClass,
                         isActive
                           ? 'bg-primary/10 text-primary'
                           : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                        isDragging && 'cursor-grabbing bg-sidebar-accent shadow-md',
                       )}
                     >
                       <Link
@@ -264,8 +272,8 @@ export function LeftNav() {
                       </button>
                     </div>
                   );
-                })}
-              </div>
+                }}
+              />
             )}
           </div>
 
