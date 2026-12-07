@@ -24,7 +24,7 @@
 | 공매도 일별 체결, 신용잔고 | `migrations/20261123000001_short_sales_credit_balances.sql`의 `short_sales`, `credit_balances` | 수집 `stock-collector/collect_kis_flows.py`(KIS). 웹은 기업정보 신용잔고비율과 차트 패널 |
 | 토론 글·좋아요·카운트 트리거 | `migrations/20260413000001_init_schema.sql`의 `posts` | `post_likes`·`sync_post_like_count`: `migrations/20260416000003_discussion_setup.sql`, 보안 수정: `migrations/20260417000003_fix_trigger_security.sql` |
 | 댓글·대댓글, 깊이 제한 | `migrations/20260417000001_add_comments.sql`의 `comments`, `enforce_comment_depth` | `sync_post_comment_count`도 같은 파일 |
-| 싫어요, 즐겨찾기 | `migrations/20260417000002_add_dislikes.sql`의 `post_dislikes` | `favorites`: `migrations/20260416000002_favorites_and_memo_fix.sql` |
+| 싫어요, 즐겨찾기 | `migrations/20260417000002_add_dislikes.sql`의 `post_dislikes` | `favorites`: `migrations/20260416000002_favorites_and_memo_fix.sql`, 순서 `sort_order`·`reorder_favorites`·update 정책: `migrations/20261207000001_favorites_sort_order.sql` |
 | 차트 메모 | `migrations/20261122000003_tighten_memo_and_profile_rls.sql`의 `chart_memos`(지금 정책: 본인 행만) | 최초 `migrations/20260413000001_init_schema.sql`, 프로토타입화(`user_id` NULL 허용): `migrations/20260415000001_add_public_chart_notes.sql`, unique(user, 종목, 날짜): `migrations/20260416000002_favorites_and_memo_fix.sql` |
 | 가격 예측, 유저 차단 | `migrations/20260413000001_init_schema.sql`의 `price_predictions`, `user_blocks` | `src/`에서 쓰는 곳을 못 찾았다 |
 | 랭킹 머티리얼라이즈드 뷰, 갱신 함수 | `migrations/20261122000001_ranking_materialized_views.sql`의 `v_daily_change`, `v_52w_extremes` | `refresh_ranking_views` 현재 정의와 `v_volume_surge`: `migrations/20261122000002_volume_surge_view.sql`. 의존 뷰 `v_float_volume_ranking`·`v_sector_ranking`도 첫 파일에서 재생성. 웹은 `src/lib/rankings.ts` |
@@ -80,3 +80,4 @@
 | `20261122000004_service_role_statement_timeout.sql` | `service_role`의 `statement_timeout`을 5분으로(authenticator의 8초를 물려받아 `refresh_ranking_views()`가 실패하던 문제) |
 | `20261122000005_financials_net_income_ttm.sql` | `financials.net_income_ttm`(최근 4분기 당기순이익). 분기 행의 `net_income`은 3개월치라 PER·EPS·ROE는 이 값으로 계산 |
 | `20261123000001_short_sales_credit_balances.sql` | `short_sales`(공매도 일별 체결 수량·대금·비중), `credit_balances`(융자 잔고 수량·금액·잔고율, 대주 잔고). PK 종목+날짜, 공개 select |
+| `20261207000001_favorites_sort_order.sql` | `favorites.sort_order`(기존 행은 사용자별 `created_at` 순으로 채움), 본인 행 update 정책과 `sort_order` 열만의 update 권한, 순서를 다시 매기는 RPC `reorder_favorites(codes)` |
