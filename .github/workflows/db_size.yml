@@ -1,0 +1,33 @@
+# DB 용량 보기(읽기 전용, 수동 실행만). 전체 크기와 테이블·인덱스별 크기·행 수를 로그에 찍는다.
+name: DB 용량 조회
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Supabase CLI 설치
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.2.0
+
+      - name: 용량 조회
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          PROJECT_REF="$SUPABASE_PROJECT_REF"
+          if [ -z "$PROJECT_REF" ] && [ -n "$SUPABASE_URL" ]; then
+            PROJECT_REF="${SUPABASE_URL#https://}"
+            PROJECT_REF="${PROJECT_REF%%.*}"
+          fi
+          supabase link --project-ref "$PROJECT_REF"
+          supabase inspect db db-stats --linked
+          supabase inspect db table-stats --linked

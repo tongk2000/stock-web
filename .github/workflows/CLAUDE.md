@@ -34,6 +34,7 @@
 | 파일 | 무엇을 돌리나, 언제, 어떤 secret |
 | --- | --- |
 | `apply_migrations.yml` | `supabase/migrations/**`가 바뀐 `main` push에서 돈다. Supabase CLI 3.2.0 고정 설치 → `supabase link` → `supabase db push --remote --yes`. secret: `SUPABASE_ACCESS_TOKEN`(없으면 실패), `SUPABASE_PROJECT_REF`, `SUPABASE_URL`(ref가 없을 때 URL에서 뽑는다) |
+| `db_size.yml` | 수동 실행만. 읽기 전용으로 DB 전체 크기(`supabase inspect db db-stats`)와 테이블별 크기·행 수(`table-stats`)를 로그에 찍는다. secret은 `apply_migrations.yml`과 같다 |
 | `collect_candles.yml` | 평일 16:17(`17 7 * * 1-5`). `collect_candles.py` 다음 `calculate_ratios.py`. secret: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
 | `collect_company_info.yml` | 매주 월 09:13(`13 0 * * 1`). `collect_company_info.py`. secret: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY` |
 | `collect_financials.yml` | 매주 월 10:23(`23 1 * * 1`). `collect_financials.py --shard 0~3 --shards 4`를 matrix 4개로 동시에, 제한 240분. secret: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DART_API_KEY` |
