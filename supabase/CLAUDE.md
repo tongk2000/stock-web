@@ -38,6 +38,7 @@
 - **적용 경로.** `.github/workflows/apply_migrations.yml`은 `main`에서 `supabase/migrations/**`가 바뀐 push와 수동 실행에서 돈다. Supabase CLI `3.2.0` 고정 설치 → `supabase link --project-ref` → `supabase db push --remote --yes`. secret: `SUPABASE_ACCESS_TOKEN`(없으면 첫 단계 실패), `SUPABASE_PROJECT_REF`(없으면 `SUPABASE_URL`에서 뽑는다). 합쳐지는 순간 운영 DB에 적용된다. `--yes`가 없으면 CI는 확인 질문에 답하지 못해 적용할 마이그레이션이 있을 때 실패한다(2026-11-22에 처음 걸렸다. 그날 앞서 고친 워크플로는 적용할 것이 없을 때만 통과했다).
 - **배경(2026-11-22 세션 기록, 커밋 `aea9368`·`7969b0f`·`6acd654`).** 이 워크플로는 2026-05쯤부터 깨져 있었다: `SUPABASE_ACCESS_TOKEN` secret이 없었고, 그 뒤 CLI `latest`(v3)가 `config.toml`의 `[inbucket]`을 거부하고 `db push`가 로컬 DB를 기본으로 삼았다. 11-22에 secret 추가, `[local_smtp]`로 교체, CLI 3.2.0 고정과 `--remote`로 고쳤다. 그 반년은 손으로 적용해 이력이 어긋났고, 원격에만 있던 `20260506000001_add_profile_admin_flag.sql`을 되살렸다.
 - **그래서:** 새 마이그레이션은 워크플로로 적용한다. 실패하면 대시보드 SQL 편집기로 가기 전에 Actions 실행 로그를 먼저 본다. SQL 편집기로 적용했다면 `supabase_migrations.schema_migrations`에 그 버전(접두)을 넣는다.
+- **DB는 무료 요금제 한도(0.5GB)에 붙어 있다.** 2026-12-07에 0.62GB(124%)였고 큰 것은 `candles`, `credit_balances`, `short_sales`다. 고유 제약·기본키와 같은 열의 인덱스를 따로 만들지 않는다(`desc`여도 btree는 거꾸로 읽는다. `20261207000002_drop_duplicate_indexes.sql`이 이런 인덱스 셋을 지웠다). 데이터를 크게 늘리는 수집을 더하기 전에 `.github/workflows/db_size.yml`을 돌려 용량을 본다.
 - **새 테이블은 RLS를 켜고 정책을 쓴다.** 정책 없는 동작은 막힌다.
 - **카운트 트리거는 `security definer`.** `posts`에 UPDATE 정책이 없어 일반 트리거는 조용히 거부당해 카운트가 안 올랐다(`migrations/20260417000003_fix_trigger_security.sql`이 고치고 다시 셌다).
 - **랭킹은 머티리얼라이즈드 뷰.** 일반 뷰는 요청마다 `candles` 전체에 window 함수를 돌려 anon `statement_timeout`(주석: 3초)에 걸려 랭킹이 비었다. 갱신하는 곳은 하나다: `collect_candles.py`가 수집 끝에 `refresh_ranking_views()`를 service_role로 부른다(SQL 안 cron·트리거 없음). `candles`를 다른 길로 고쳐도 다음 일봉 수집까지 랭킹은 그대로고, `current_date - 30` 같은 창은 갱신 시점에 굳는다.
@@ -81,3 +82,4 @@
 | `20261122000005_financials_net_income_ttm.sql` | `financials.net_income_ttm`(최근 4분기 당기순이익). 분기 행의 `net_income`은 3개월치라 PER·EPS·ROE는 이 값으로 계산 |
 | `20261123000001_short_sales_credit_balances.sql` | `short_sales`(공매도 일별 체결 수량·대금·비중), `credit_balances`(융자 잔고 수량·금액·잔고율, 대주 잔고). PK 종목+날짜, 공개 select |
 | `20261207000001_favorites_sort_order.sql` | `favorites.sort_order`(기존 행은 사용자별 `created_at` 순으로 채움), 본인 행 update 정책과 `sort_order` 열만의 update 권한, 순서를 다시 매기는 RPC `reorder_favorites(codes)` |
+| `20261207000002_drop_duplicate_indexes.sql` | 고유 제약·기본키와 같은 열의 중복 인덱스 셋(`candles`, `short_sales`, `credit_balances`) 제거. 무료 요금제 한도 0.5GB를 넘어서 |
