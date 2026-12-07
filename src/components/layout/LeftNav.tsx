@@ -39,7 +39,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useTheme } from '@/components/theme-provider';
 import { useFavorites } from '@/contexts/FavoritesContext';
-import { FavoriteSortable, dragHandleClass } from '@/components/stock/FavoriteSortable';
+import { FavoriteSortable, dragHandleClass, draggingClass } from '@/components/stock/FavoriteSortable';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { removeRecentStock, useRecentStocks } from '@/hooks/useRecentStocks';
@@ -250,7 +250,7 @@ export function LeftNav() {
                         isActive
                           ? 'bg-primary/10 text-primary'
                           : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground',
-                        isDragging && 'cursor-grabbing bg-sidebar-accent shadow-md',
+                        isDragging && cn(draggingClass, 'bg-sidebar-accent'),
                       )}
                     >
                       <Link

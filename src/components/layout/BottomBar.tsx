@@ -99,6 +99,11 @@ export default function BottomBar() {
         paddingBottom: keyboardOffset === 0 ? 'var(--bottom-bar-pad)' : '0.5rem',
       }}
     >
+      {/* 키보드가 올라와 있을 때 바 아래를 카드 색으로 채운다. iOS 26 사파리는 키보드 위에 주소 알약과
+          입력 도우미(^ ✓)를 반투명하게 띄워, 바와 키보드 사이로 페이지가 비쳐 보였다(2026-12-07 사용자 화면) */}
+      {keyboardOffset > 0 && (
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-full h-[50vh] bg-card" />
+      )}
       <div className="mt-2 flex h-12 items-center gap-2 px-3">
         <div className="min-w-0 flex-1">
           <StockSearch />

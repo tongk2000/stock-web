@@ -16,7 +16,7 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { Card, cardClass } from '@/components/ui/card';
 import { formatPercent, formatSigned, toneClass } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { FavoriteSortable, dragHandleClass } from '@/components/stock/FavoriteSortable';
+import { FavoriteSortable, dragHandleClass, draggingClass } from '@/components/stock/FavoriteSortable';
 
 const POLL_MS = 30_000;
 
@@ -148,7 +148,7 @@ export default function FavoriteStockPrices() {
               cardClass,
               dragHandleClass,
               'block px-3.5 py-3 transition-colors hover:border-foreground/20',
-              isDragging && 'cursor-grabbing border-foreground/20 shadow-lg',
+              isDragging && draggingClass,
             )}
           >
             <div className="flex items-baseline justify-between gap-1.5">
