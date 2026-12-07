@@ -36,6 +36,7 @@
 | 검색 입력(종목 자동완성) | `StockSearch.tsx` `StockSearch` | 후보는 `hooks/useStockSuggestions.ts`(`LIMITS.SEARCH_SUGGESTIONS`개, 순서는 `lib/recent-stocks.ts` `rankStockSuggestions`). Enter는 `/search?q=` |
 | 최근 본 종목 기록 | `RecentStockTracker.tsx` | `hooks/useRecentStocks.ts`, `STORAGE_KEYS.RECENT_STOCKS`, `LIMITS.RECENT_STOCKS`. 목록은 `layout/LeftNav.tsx` |
 | 관심 종목 시세 카드, 즐겨찾기 버튼 | `FavoriteStockPrices.tsx` `fetchDbPrices`, `fetchLivePrices`, `POLL_MS`, `FavoriteButton.tsx` `FavoriteButton` | `/api/stock/today?codes=`, `contexts/FavoritesContext.tsx` |
+| 관심 종목 드래그 정렬(홈 카드·사이드바) | `FavoriteSortable.tsx` `FavoriteSortable`, `handleDragEnd`, `justDragged`, `KEYBOARD_CODES` | 저장은 `contexts/FavoritesContext.tsx` `reorderFavorites`. 쓰는 곳 `FavoriteStockPrices`, `layout/LeftNav.tsx`. 놓은 직후 클릭은 막는다(카드가 링크) |
 
 ## 지킬 것
 
@@ -59,7 +60,8 @@
 | `CompanyInfoSection.tsx` | 기업정보 탭 |
 | `DisclosureSection.tsx` | 공시 탭 |
 | `FavoriteButton.tsx` | 종목 즐겨찾기 토글(이름 있는 export) |
-| `FavoriteStockPrices.tsx` | 홈 관심 종목 시세 카드(DB 일봉, 30초 폴링) |
+| `FavoriteSortable.tsx` | 관심 종목 드래그 정렬 틀(@dnd-kit: 마우스 6px, 터치 300ms 길게 누르기, 키보드 Space). 홈 카드와 사이드바가 같이 쓴다 |
+| `FavoriteStockPrices.tsx` | 홈 관심 종목 시세 카드(DB 일봉, 30초 폴링). 끌어서 순서 변경 |
 | `FinanceSection.tsx` | 재무 탭: 연간/분기 전환, 매출액·영업이익·당기순이익 묶음 막대, 항목×기간 표(첫 열 고정). 자체 `fetch` |
 | `FlowSection.tsx` | 수급현황 탭 |
 | `GroupRankingTable.tsx` | 업종·테마 랭킹 표(`GroupRankingTable`: 순위·이름·종목 수·상승/하락·등락률), 행은 `${basePath}/${no}`로 링크. 서버 컴포넌트 |
